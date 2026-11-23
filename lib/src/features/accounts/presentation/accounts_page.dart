@@ -3,15 +3,24 @@ import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_data_table.dart';
 import '../../../app/layout/admin_filter_panel.dart';
+import '../../../app/layout/admin_form_layout.dart';
 import '../../../app/layout/admin_page_header.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_controller.dart';
 import '../data/admin_accounts_remote_data_source.dart';
 import '../data/admin_accounts_repository.dart';
 import '../models/admin_account.dart';
+import '../../users/data/users_remote_data_source.dart';
+import '../../users/data/users_repository.dart';
+import '../../users/models/admin_user.dart';
+import '../../providers/data/providers_remote_data_source.dart';
+import '../../providers/data/providers_repository.dart';
+import '../../providers/models/admin_provider.dart';
 
 class AccountsPage extends StatefulWidget {
-  const AccountsPage({super.key});
+  const AccountsPage({super.key, this.initialAccountType});
+
+  final String? initialAccountType;
   @override
   State<AccountsPage> createState() => _AccountsPageState();
 }
@@ -25,6 +34,8 @@ class _AccountsPageState extends State<AccountsPage> {
   String? _available;
   int _page = 1;
   late final AdminAccountsRepository _repository;
+  late final UsersRepository _usersRepository;
+  late final ProvidersRepository _providersRepository;
   late Future<AdminAccountPage> _accounts;
   late Future<List<AdminAccountLocality>> _localities;
   late Future<List<AdminAccountCategory>> _categories;
@@ -32,9 +43,17 @@ class _AccountsPageState extends State<AccountsPage> {
   @override
   void initState() {
     super.initState();
+    _type = widget.initialAccountType == 'PROVIDER'
+        ? 'PROVIDER'
+        : widget.initialAccountType == 'CLIENT'
+        ? 'CLIENT'
+        : null;
     _repository = AdminAccountsRepository(
       AdminAccountsRemoteDataSource(context.read<ApiClient>()),
     );
+    final api = context.read<ApiClient>();
+    _usersRepository = UsersRepository(UsersRemoteDataSource(api));
+    _providersRepository = ProvidersRepository(ProvidersRemoteDataSource(api));
     _accounts = _load();
     _localities = _repository.localities();
     _categories = _repository.categories();
@@ -247,6 +266,7 @@ class _AccountsPageState extends State<AccountsPage> {
                   DataColumn(label: Text('Localidad / rubro')),
                   DataColumn(label: Text('Disponibilidad')),
                   DataColumn(label: Text('Registro')),
+                  DataColumn(label: Text('Acciones')),
                 ],
                 rows: [
                   for (final item in data.items)
@@ -294,6 +314,35 @@ class _AccountsPageState extends State<AccountsPage> {
                                   ).formatShortDate(item.createdAt!.toLocal()),
                           ),
                         ),
+                        DataCell(
+                          PopupMenuButton<String>(
+                            tooltip: item.type == AdminAccountType.client
+                                ? 'Acciones de usuario'
+                                : 'Acciones de prestador',
+                            onSelected: (action) {
+                              if (action == 'edit') _edit(item);
+                              if (action == 'status') _toggleStatus(item);
+                            },
+                            itemBuilder: (context) => [
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text(
+                                  item.type == AdminAccountType.client
+                                      ? 'Editar usuario'
+                                      : 'Editar ficha',
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'status',
+                                child: Text(
+                                  item.isAccountActive
+                                      ? 'Desactivar cuenta'
+                                      : 'Reactivar cuenta',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                 ],
@@ -339,6 +388,116 @@ class _AccountsPageState extends State<AccountsPage> {
       _categoryId != null ||
       _available != null ||
       _search.text.isNotEmpty;
+
+  Future<void> _edit(AdminAccount account) async {
+    try {
+      if (account.type == AdminAccountType.client) {
+        final user = AdminUser.fromJson(await _repository.user(account.id));
+        if (!mounted) return;
+        final changes = await showDialog<Map<String, Object?>>(
+          context: context,
+          builder: (context) => _AccountUserEditDialog(user: user),
+        );
+        if (changes == null || !mounted) return;
+        await _usersRepository.update(
+          user.id,
+          changes,
+          context.read<AdminSession>().csrfToken,
+        );
+      } else {
+        final profileId = account.providerProfile?.id;
+        if (profileId == null) {
+          throw const ApiFailure(
+            null,
+            'No se encontró el perfil del prestador.',
+          );
+        }
+        final provider = await _providersRepository.get(profileId);
+        final categories = await _categories;
+        if (!mounted) return;
+        final changes = await showDialog<Map<String, Object?>>(
+          context: context,
+          builder: (context) => _AccountProviderEditDialog(
+            provider: provider,
+            categories: categories,
+          ),
+        );
+        if (changes == null || !mounted) return;
+        await _providersRepository.update(
+          provider.id,
+          changes,
+          context.read<AdminSession>().csrfToken,
+        );
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Cambios guardados.')));
+      _refresh();
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
+  Future<void> _toggleStatus(AdminAccount account) async {
+    final activate = !account.isAccountActive;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(activate ? 'Reactivar cuenta' : 'Desactivar cuenta'),
+        content: Text(
+          activate
+              ? '¿Reactivar la cuenta de ${account.fullName}?'
+              : 'Se cerrarán las sesiones activas de ${account.fullName}. ¿Continuar?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirmar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _usersRepository.setActive(
+        account.id,
+        activate,
+        context.read<AdminSession>().csrfToken,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            activate ? 'Cuenta reactivada.' : 'Cuenta desactivada.',
+          ),
+        ),
+      );
+      _refresh();
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
+  void _showError(Object error) {
+    if (!mounted) return;
+    if (error is ApiFailure && error.isUnauthorized) {
+      context.read<AdminSession>().expire();
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          error is ApiFailure
+              ? error.message
+              : 'No se pudieron guardar los cambios.',
+        ),
+      ),
+    );
+  }
+
   void _clearFilters() {
     _search.clear();
     _type = null;
@@ -392,4 +551,246 @@ class _Message extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _AccountUserEditDialog extends StatefulWidget {
+  const _AccountUserEditDialog({required this.user});
+  final AdminUser user;
+
+  @override
+  State<_AccountUserEditDialog> createState() => _AccountUserEditDialogState();
+}
+
+class _AccountUserEditDialogState extends State<_AccountUserEditDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _firstName = TextEditingController(text: widget.user.firstName);
+  late final _lastName = TextEditingController(text: widget.user.lastName);
+  late final _phone = TextEditingController(text: widget.user.phone ?? '');
+
+  @override
+  void dispose() {
+    _firstName.dispose();
+    _lastName.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Editar usuario'),
+    content: SizedBox(
+      width: 420,
+      child: Form(
+        key: _formKey,
+        child: AdminFormLayout(
+          groups: [
+            [
+              TextFormField(
+                controller: _firstName,
+                decoration: const InputDecoration(labelText: 'Nombre'),
+                validator: _required,
+              ),
+              TextFormField(
+                controller: _lastName,
+                decoration: const InputDecoration(labelText: 'Apellido'),
+                validator: _required,
+              ),
+              TextFormField(
+                controller: _phone,
+                decoration: const InputDecoration(labelText: 'Teléfono'),
+                validator: _required,
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(onPressed: _save, child: const Text('Guardar')),
+    ],
+  );
+
+  String? _required(String? value) => value == null || value.trim().isEmpty
+      ? 'Este campo es obligatorio'
+      : null;
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.pop(context, <String, Object?>{
+      'firstName': _firstName.text.trim(),
+      'lastName': _lastName.text.trim(),
+      'phone': _phone.text.trim(),
+    });
+  }
+}
+
+class _AccountProviderEditDialog extends StatefulWidget {
+  const _AccountProviderEditDialog({
+    required this.provider,
+    required this.categories,
+  });
+  final AdminProvider provider;
+  final List<AdminAccountCategory> categories;
+
+  @override
+  State<_AccountProviderEditDialog> createState() =>
+      _AccountProviderEditDialogState();
+}
+
+class _AccountProviderEditDialogState
+    extends State<_AccountProviderEditDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _firstName = TextEditingController(
+    text: widget.provider.firstName,
+  );
+  late final _lastName = TextEditingController(text: widget.provider.lastName);
+  late final _phone = TextEditingController(text: widget.provider.phone ?? '');
+  late final _bio = TextEditingController(text: widget.provider.bio ?? '');
+  late final _experience = TextEditingController(
+    text: widget.provider.experienceYears.toString(),
+  );
+  late final _minimumPrice = TextEditingController(
+    text: widget.provider.minPrice?.toString() ?? '',
+  );
+  late String _categoryId = widget.provider.primaryCategory.id;
+  late bool _isMatriculado = widget.provider.isMatriculado;
+
+  @override
+  void dispose() {
+    _firstName.dispose();
+    _lastName.dispose();
+    _phone.dispose();
+    _bio.dispose();
+    _experience.dispose();
+    _minimumPrice.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Editar ficha del prestador'),
+    content: SizedBox(
+      width: 500,
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: AdminFormLayout(
+            groups: [
+              [
+                TextFormField(
+                  controller: _firstName,
+                  decoration: const InputDecoration(labelText: 'Nombre'),
+                  validator: _required,
+                ),
+                TextFormField(
+                  controller: _lastName,
+                  decoration: const InputDecoration(labelText: 'Apellido'),
+                  validator: _required,
+                ),
+                TextFormField(
+                  controller: _phone,
+                  decoration: const InputDecoration(labelText: 'Teléfono'),
+                  validator: _required,
+                ),
+              ],
+              [
+                DropdownButtonFormField<String>(
+                  initialValue: _categoryId,
+                  decoration: const InputDecoration(
+                    labelText: 'Categoría principal',
+                  ),
+                  items: [
+                    for (final category in widget.categories)
+                      DropdownMenuItem(
+                        value: category.id,
+                        child: Text(category.name),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _categoryId = value);
+                  },
+                ),
+                TextFormField(
+                  controller: _bio,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Descripción profesional',
+                  ),
+                ),
+                TextFormField(
+                  controller: _experience,
+                  decoration: const InputDecoration(
+                    labelText: 'Años de experiencia',
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: _nonNegativeInteger,
+                ),
+                TextFormField(
+                  controller: _minimumPrice,
+                  decoration: const InputDecoration(
+                    labelText: 'Precio mínimo (ARS)',
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: _optionalNonNegativeInteger,
+                ),
+                CheckboxListTile(
+                  value: _isMatriculado,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Está matriculado'),
+                  onChanged: (value) =>
+                      setState(() => _isMatriculado = value ?? false),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(onPressed: _save, child: const Text('Guardar')),
+    ],
+  );
+
+  String? _required(String? value) => value == null || value.trim().isEmpty
+      ? 'Este campo es obligatorio'
+      : null;
+  String? _nonNegativeInteger(String? value) =>
+      int.tryParse(value ?? '') == null || int.parse(value!) < 0
+      ? 'Ingresá un número entero válido'
+      : null;
+  String? _optionalNonNegativeInteger(String? value) =>
+      value == null ||
+          value.trim().isEmpty ||
+          (int.tryParse(value) != null && int.parse(value) >= 0)
+      ? null
+      : 'Ingresá un número entero válido';
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.pop(context, <String, Object?>{
+      'user': {
+        'firstName': _firstName.text.trim(),
+        'lastName': _lastName.text.trim(),
+        'phone': _phone.text.trim(),
+      },
+      'profile': {
+        'primaryCategoryId': _categoryId,
+        'bio': _bio.text.trim().isEmpty ? null : _bio.text.trim(),
+        'experienceYears': int.parse(_experience.text),
+        'minPrice': _minimumPrice.text.trim().isEmpty
+            ? null
+            : int.parse(_minimumPrice.text),
+        'isMatriculado': _isMatriculado,
+      },
+    });
+  }
 }

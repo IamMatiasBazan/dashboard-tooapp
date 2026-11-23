@@ -38,8 +38,9 @@ class _TestAdminSession extends AdminSession {
   }
 }
 
-ApiClient _routerApi() => fakeApiClient((request) {
+ApiClient _routerApi(List<String?> accountTypes) => fakeApiClient((request) {
   if (request.uri.path == '/admin/accounts') {
+    accountTypes.add(request.queryParameters['accountType']?.toString());
     return fakeJsonResponse(request, {
       'data': <Object?>[],
       'total': 0,
@@ -62,7 +63,8 @@ void main() {
   testWidgets('redirects protected routes and clears content after logout', (
     tester,
   ) async {
-    final api = _routerApi();
+    final accountTypes = <String?>[];
+    final api = _routerApi(accountTypes);
     final session = _TestAdminSession(api);
     final router = createAdminRouter(session);
     await tester.pumpWidget(
@@ -82,9 +84,10 @@ void main() {
     expect(find.text('Usuarios y prestadores'), findsNothing);
 
     expect(await session.login('ada@example.test', 'password123'), isTrue);
-    router.go('/accounts');
+    router.go('/accounts?accountType=PROVIDER');
     await tester.pumpAndSettle();
     expect(find.text('Usuarios y prestadores'), findsWidgets);
+    expect(accountTypes, contains('PROVIDER'));
 
     await session.logout();
     await tester.pumpAndSettle();

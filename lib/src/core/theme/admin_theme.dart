@@ -11,6 +11,8 @@ abstract final class AdminTheme {
   static const border = Color(0xFFD7D7DA);
   static const tableHeader = Color(0xFFF6F6F7);
   static const textMuted = Color(0xFF626269);
+  static const formFieldSpacing = 16.0;
+  static const formGroupSpacing = 24.0;
 
   static ThemeData get data => ThemeData(
     colorScheme: ColorScheme.fromSeed(seedColor: brand, surface: surface),

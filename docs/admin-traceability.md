@@ -1,6 +1,6 @@
 # TÖÖ Admin Dashboard: trazabilidad API
 
-Contrato revisado el 2026-11-17 contra `/Users/matybazan/Documents/api-tooapp`. La API monta rutas en raíz. El cliente envía JWT Bearer; llamadas web no usan cookies ni CSRF. Las rutas admin requieren rol `ADMIN` en servidor.
+Contrato revisado el 2026-11-23 contra `/Users/matybazan/Documents/api-tooapp`. La API monta rutas en raíz. El cliente envía JWT Bearer; llamadas web no usan cookies ni CSRF. Las rutas admin requieren rol `ADMIN` en servidor.
 
 ## Formatos de respuesta
 
@@ -13,11 +13,10 @@ Contrato revisado el 2026-11-17 contra `/Users/matybazan/Documents/api-tooapp`. 
 
 | Ruta Flutter | Lectura API | Escrituras API | Restricciones |
 |---|---|---|---|
-| `/` | No requiere resumen ni métricas | Ninguna | Solo enlaces a módulos funcionales. |
+| `/` | `GET /admin/dashboard/summary?periodDays=7|30` | Ninguna | Requiere ADMIN en servidor; muestra pendientes primero, métricas válidas debajo y enlaces a listados. Excluye `publishedServices`; revisar `specs/001-admin-dashboard/contracts/admin-api-matrix.md`. |
 | `/reports` | `GET /admin/reports` | `PATCH /admin/reports/:id/resolve` | Sin asignación, notas, reapertura ni borrado. |
 | `/categories` | `GET /admin/categories` | `POST`, `PATCH`, `PATCH /:id/active`, `POST /unify` | Mantener transiciones aprobadas; no mostrar aprobación/rechazo si la API no lo permite. |
-| `/users` | `GET /admin/users`, `GET /admin/users/:userId` | `PATCH /admin/users/:userId`, `PATCH /account-status` | Sin alta, cambio de rol, DNI, hashes ni tokens. |
-| `/providers` | `GET /admin/providers`, detalle, filtros de categorías/localidades, `GET /admin/portfolio` | `PATCH /admin/providers/:providerProfileId`, cuenta vía User, `PATCH /admin/portfolio/:imageId/visibility` | Portfolio usa `{isHidden, reason}`; preservar imagen original. |
+| `/accounts` | `GET /admin/accounts` con filtro `accountType=PROVIDER` | Ninguna desde la lista conjunta | Solo lectura; no incluye estado de verificación. Sin alta, cambio de rol, DNI, hashes ni tokens. |
 | `/contacts` | `GET /admin/contact-intents`, detalle | `PATCH /admin/contact-intents/:contactIntentId/status` | Filtros `status`, `providerProfileId`, `categoryId`, `clientId`; transitions aprobadas; no descripción libre en listado. |
 | `/reviews` | `GET /admin/reviews`, detalle y auditoría | `PATCH /admin/reviews/:reviewId/visibility` | Motivo obligatorio de 1–500 caracteres; ocultar/restaurar sin editar/borrar. |
 | `/availability` | `GET /admin/providers/:providerProfileId/availability` | Ninguna | Localidad/resumen solamente; sin geometrías ni edición. |

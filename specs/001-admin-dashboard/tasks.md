@@ -6,7 +6,7 @@
 
 **Repositorios**: Dashboard `/Users/matybazan/Documents/dashboard_tooapp`; API `/Users/matybazan/Documents/api-tooapp`. La app móvil es solo referencia y no recibe tareas.
 
-**Artefactos opcionales**: No existen `research.md`, `data-model.md`, `quickstart.md` ni `contracts/`; el plan contiene el diseño disponible de arquitectura, persistencia y contratos.
+**Artefactos disponibles**: `research.md`, `data-model.md`, `quickstart.md` y `contracts/`; el plan contiene el diseño coordinado de arquitectura, persistencia y contratos.
 
 **Estado re-auditado 2026-11-17**: Las marcas históricas [X] no se toman como evidencia de estado actual. Se dejaron incompletas las tareas de backend que la auditoría confirmó ausentes (auditoría, moderación de portafolio/contactos/reseñas, disponibilidad admin y mutaciones de membresías) y las tareas de verificación no ejecutadas. El dashboard sí contiene estructura Flutter y pantallas para varios módulos; el router/nav actual solo publica Inicio, Reportes, Categorías y Usuarios.
 
@@ -213,56 +213,101 @@ Entregar cada área como contrato → persistencia/migración si corresponde →
 
 - [X] T076 [US4] Agregar `GET /admin/dashboard/summary` con período 7/30, conteos definidos en FR-008, estado de verificación de prestadores, relación opcional Report–Review y migración revisable en `/Users/matybazan/Documents/api-tooapp/`.
 - [X] T077 [US4] Conectar Inicio al endpoint mediante modelo, data source y repository; presentar resumen, pendientes, selector 7/30, carga y error/reintento en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/home/`.
-- [X] T078 [US4] Sincronizar FR-008, matriz, plan y contrato HTTP con las reglas de conteo y el DTO del resumen en los dos repositorios.
+- [X] T078 [US4] Sincronizar FR-008, matriz, plan y contrato HTTP con las reglas de conteo y el DTO del resumen en `/Users/matybazan/Documents/dashboard_tooapp/specs/001-admin-dashboard/spec.md`, `/Users/matybazan/Documents/dashboard_tooapp/specs/001-admin-dashboard/contracts/admin-api-matrix.md` y `/Users/matybazan/Documents/api-tooapp/docs/admin-traceability.md`.
 
 
 ## Phase 12: Convergence
 
-- [X] T079 Alinear el mapper/modelo Flutter del listado administrativo con el DTO real de `GET /admin/providers`, tratando como opcional `user.phone` porque no viene en `providerListSelect`, y agregar una prueba unitaria con fixture de respuesta sin acceso a base de datos per FR-025, T043 (partial).
+- [X] T079 Alinear el mapper/modelo Flutter del listado administrativo con el DTO real de `GET /admin/providers`, tratando como opcional `user.phone` porque no viene en `providerListSelect`, y agregar fixture sin acceso a base de datos en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/providers/models/admin_provider.dart` y `/Users/matybazan/Documents/dashboard_tooapp/test/src/features/providers/admin_provider_test.dart` per FR-025, T043 (partial).
 
 
 ## Phase 13: Convergence
 
-- [X] T080 Reparar la edición administrativa de Prestadores: cargar el detalle por `providerProfileId` antes de abrir el formulario y enviar `PATCH /admin/providers/:providerProfileId` con el ID del perfil; cubrir la precarga de campos y la petición con una prueba Flutter usando fixtures, sin acceso a base de datos; omitir la localidad del formulario y excluir `localityId` del cuerpo enviado según FR-025, T040 y T043 (partial).
-- [ ] T081 Completar la desactivación administrativa de cuentas de prestador registrando auditoría y revocando sus refresh tokens al cambiar a inactivo; verificar el flujo con pruebas unitarias/mock sin acceso a base de datos per T036, T040 (partial).
-- [X] T082 [US4] Actualizar `design-reference.md`, `spec.md` y `plan.md` con los patrones observados de Kite, la paleta TooApp, Material Icons instalados y los límites de datos/acciones que impone el contrato actual del API.
-- [X] T083 [US4] Aplicar shell, encabezados, paneles de filtros, tema Material 3 y tabla compartida a usuarios, prestadores, contactos, reseñas, categorías, membresías y disponibilidad; conservar filtros, acciones, paginación y estados existentes sin cambios de API ni base de datos.
+- [X] T080 Reparar la edición administrativa de Prestadores: cargar el detalle por `providerProfileId` antes de abrir el formulario y enviar `PATCH /admin/providers/:providerProfileId` con el ID del perfil; cubrir la precarga usando fixtures en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/providers/presentation/providers_page.dart` y `/Users/matybazan/Documents/dashboard_tooapp/test/src/features/providers/providers_page_test.dart`; omitir localidad y `localityId` del cuerpo según FR-025, T040 y T043 (partial).
+- [ ] T081 Completar la desactivación administrativa de cuentas de prestador registrando auditoría y revocando sus refresh tokens al cambiar a inactivo; verificarlo con mocks sin acceso a base de datos en `/Users/matybazan/Documents/api-tooapp/src/modules/admin-read/admin-read.service.ts`, `/Users/matybazan/Documents/api-tooapp/src/modules/auth/logout.service.ts` y `/Users/matybazan/Documents/api-tooapp/tests/http/admin-account-status.contract.test.ts` per T036, T040 (partial).
+- [X] T082 [US4] Actualizar los patrones de Kite, paleta TooApp, Material Icons instalados y límites de datos/acciones del API en `/Users/matybazan/Documents/dashboard_tooapp/design-reference.md`, `/Users/matybazan/Documents/dashboard_tooapp/specs/001-admin-dashboard/spec.md` y `/Users/matybazan/Documents/dashboard_tooapp/specs/001-admin-dashboard/plan.md`.
+- [X] T083 [US4] Aplicar shell, encabezados, paneles de filtros, tema Material 3 y tabla compartida a usuarios, prestadores, contactos, reseñas, categorías, membresías y disponibilidad; conservar filtros, acciones, paginación y estados en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/app/layout/admin_scaffold.dart`, `/Users/matybazan/Documents/dashboard_tooapp/lib/src/app/layout/admin_page_header.dart`, `/Users/matybazan/Documents/dashboard_tooapp/lib/src/app/layout/admin_filter_panel.dart` y las presentaciones de módulo.
 
 ## Follow-up implementation
 
-- [X] T084 [US4] Corregir el contraste del navbar TooApp y cubrir el fondo del drawer, texto e iconos activos/inactivos y sección seleccionada con una prueba widget, sin cambios de API ni base de datos en `/Users/matybazan/Documents/dashboard_tooapp/`.
-- [X] T085 [US4] Alinear los tokens visuales del dashboard con `too_app_mobile` (azul `#0875CE`, verde `#007A59`, fondo `#F6F6F7`), asegurar el contraste del navbar sobre superficie clara y desactivar el banner DEBUG de Flutter; sin cambios al API ni base de datos.
+- [X] T084 [US4] Corregir el contraste del navbar TooApp y cubrir el fondo del drawer, texto e iconos activos/inactivos y sección seleccionada en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/app/layout/admin_scaffold.dart` y `/Users/matybazan/Documents/dashboard_tooapp/test/src/app/admin_scaffold_accessibility_test.dart`, sin cambios de API ni base de datos.
+- [X] T085 [US4] Alinear tokens con `too_app_mobile` (azul `#0875CE`, verde `#007A59`, fondo `#F6F6F7`), revisar contraste del navbar y desactivar el banner DEBUG en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/core/theme/admin_theme.dart`, `/Users/matybazan/Documents/dashboard_tooapp/lib/src/app/layout/admin_scaffold.dart` y `/Users/matybazan/Documents/dashboard_tooapp/web/index.html`; sin cambios al API ni base de datos.
 
 ## Phase 14: Convergence
 
-- [ ] T086 Reconciliar las referencias obsoletas de paleta (`#165D54`/`#F5F7F6`) y la decisión de validación visual pendiente en `spec.md` y `plan.md` con los tokens aprobados de `too_app_mobile` per FR-011 (contradicts).
-- [ ] T087 Aplicar `AdminTheme.success` (`#007A59`) a las insignias de estados positivos, mantener el azul como color primario y cubrir la semántica de color con una prueba widget per FR-011 (partial).
+- [ ] T086 Reconciliar las referencias obsoletas de paleta (`#165D54`/`#F5F7F6`) y la decisión de validación visual pendiente en `/Users/matybazan/Documents/dashboard_tooapp/specs/001-admin-dashboard/spec.md` y `/Users/matybazan/Documents/dashboard_tooapp/specs/001-admin-dashboard/plan.md` con los tokens aprobados de `too_app_mobile` per FR-011 (contradicts).
+- [ ] T087 Aplicar `AdminTheme.success` (`#007A59`) a las insignias de estados positivos, mantener azul primario y cubrir semántica de color en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/app/layout/admin_data_table.dart` y `/Users/matybazan/Documents/dashboard_tooapp/test/src/app/layout/admin_data_table_test.dart` per FR-011 (partial).
 
 ## Phase 15: User Story 4 — Directorio conjunto de Usuarios y prestadores (P2)
 
-**Goal**: Reemplazar las pantallas separadas de Usuarios y Prestadores por una lista conjunta de solo lectura, con búsqueda y paginación globales. Mantener Inicio y los demás módulos administrativos.
+**Goal**: Mantener el listado conjunto de Usuarios y prestadores con búsqueda/paginación globales y permitir solo edición de campos y estado de cuenta respaldados por GET/PATCH allowlisted. Sin creación/borrado, cambio de rol, verificación ni moderación de portafolio.
 
-**Independent Test**: Con repositorios y HTTP simulados, un ADMIN ve filas CLIENT y PROVIDER correctamente discriminadas, busca y pagina sobre el total combinado, y no encuentra acciones de edición, cambio de estado o moderación. Las demás rutas permanecen disponibles; la consulta deniega roles no autorizados. No se usa una base de datos real.
+**Independent Test**: Con un ADMIN, confirmar listado combinado, detalle por tipo, edición permitida y cambio de estado de cuenta mediante PATCH, refresco de campos visibles después de respuesta exitosa, denegación a roles no autorizados y ausencia de creación/borrado, cambio de rol, verificación o moderación. Usar mocks; no usar una base de datos real.
 
 ### Tests para US4
 
 - [X] T088 [P] [US4] Cubrir unión de CLIENT/PROVIDER, filtros, conteo, orden `createdAt DESC` + `id ASC`, límites globales entre páginas y errores de filtro incompatible con repositorio mock en `/Users/matybazan/Documents/api-tooapp/tests/unit/admin-accounts.test.ts`.
 - [X] T089 [P] [US4] Cubrir guard ADMIN, query estricta y respuesta paginada del endpoint con dependencias mockeadas y sin DB en `/Users/matybazan/Documents/api-tooapp/tests/unit/admin-accounts-routes.test.ts`.
 - [X] T090 [P] [US4] Cubrir modelo/parseo de `AccountListItem`, DTO discriminado y estados de error de consulta mediante fixtures HTTP en `/Users/matybazan/Documents/dashboard_tooapp/test/src/features/accounts/accounts_data_source_test.dart`.
-- [X] T091 [P] [US4] Cubrir tabla combinada, filtros, paginación global, estados carga/vacío/error y ausencia de mutaciones en `/Users/matybazan/Documents/dashboard_tooapp/test/src/features/accounts/accounts_page_test.dart`.
+- [X] T091 [P] [US4] Cubrir la tabla combinada, filtros, paginación global y estados de carga/vacío/error de la lista en `/Users/matybazan/Documents/dashboard_tooapp/test/src/features/accounts/accounts_page_test.dart`.
 
 ### Implementación US4
 
 - [X] T092 [US4] Implementar `GET /admin/accounts` con schema Zod estricto, guard `authenticate` + `requireRole('ADMIN')`, filtros por tipo/estado/localidad y filtros de prestador, búsqueda aprobada, orden global estable, conteo y paginación `page`/`limit` sobre modelos existentes; responder `{data,total,page,limit}` sin cambios de esquema y sin que el agente ejecute consultas/SQL o migraciones; la ruta usa Prisma en runtime en `/Users/matybazan/Documents/api-tooapp/src/modules/admin-read/admin-read.schema.ts`, `admin-read.routes.ts`, `admin-read.controller.ts`, `admin-read.service.ts` y `admin-read.repository.ts`.
-- [X] T093 [US4] Crear modelo tipado, data source y repository Flutter de solo lectura para `GET /admin/accounts`, incluyendo errores y envelope `{data,total,page,limit}`, en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/accounts/models/admin_account.dart` y `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/accounts/data/`.
-- [X] T094 [US4] Implementar una sola página `Usuarios y prestadores` con tabla discriminada, filtros soportados, paginación global y estados de carga/vacío/error/reintento; no incluir edición, activación/desactivación ni moderación de portafolio en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/accounts/presentation/accounts_page.dart`.
+- [X] T093 [US4] Crear modelo tipado, data source y repository para `GET /admin/accounts` y lectura de detalle de usuario; reutilizar el repository de prestadores para su detalle/PATCH, incluyendo errores y envelope `{data,total,page,limit}`, en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/accounts/models/admin_account.dart`, `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/accounts/data/` y los repositorios tipados existentes.
+- [X] T094 [US4] Implementar una sola página `Usuarios y prestadores` con tabla discriminada, filtros soportados, paginación global, acciones de edición allowlisted y estado de cuenta; al guardar, consumir PATCH existente y recargar después de confirmación. No incluir creación/borrado, cambio de rol, verificación ni moderación de portafolio en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/accounts/presentation/accounts_page.dart`.
 - [X] T095 [US4] Reemplazar las entradas y rutas separadas `/users` y `/providers` por `/accounts`, mantener Inicio y las demás secciones y asegurar que no queden accesibles desde el router acciones de esas listas en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/app/router/admin_router.dart` y `/Users/matybazan/Documents/dashboard_tooapp/lib/src/app/layout/admin_scaffold.dart`.
-- [X] T096 [US4] Actualizar la matriz API-dashboard y guía de validación con `GET /admin/accounts`, filtros, respuesta paginada, límites de solo lectura y la prohibición de pruebas/conexiones a DB en `/Users/matybazan/Documents/api-tooapp/docs/admin-traceability.md` y `/Users/matybazan/Documents/dashboard_tooapp/specs/001-admin-dashboard/quickstart.md`.
+- [X] T096 [US4] Actualizar la matriz API-dashboard y guía de validación con `GET /admin/accounts`, filtros, respuesta paginada, GET/PATCH de detalle/edición, límites administrativos y la prohibición de pruebas/conexiones a DB en `/Users/matybazan/Documents/api-tooapp/docs/admin-traceability.md` y `/Users/matybazan/Documents/dashboard_tooapp/specs/001-admin-dashboard/quickstart.md`.
 
 **Dependencias**: T088–T089 pueden prepararse en paralelo con T090–T091 usando el contrato OpenAPI. T092 depende de T088–T089; T093 depende del contrato y puede avanzar en paralelo con T092. T094–T095 dependen del modelo/data source. T096 depende del contrato final. No ejecutar pruebas de integración PostgreSQL ni comandos de base de datos.
 
-**MVP del incremento**: T088–T095 entregan y validan el directorio de lectura completo. T096 completa la trazabilidad.
+**MVP del incremento**: T088–T095 entregan y validan el directorio conjunto con edición/estado respaldados por API. T096 completa la trazabilidad.
 
 ## Phase 16: Polish & Cross-Cutting Validation
 
 - [X] T097 Ejecutar únicamente pruebas unitarias/HTTP mock de `admin-accounts` y pruebas Flutter de `features/accounts`, además de `flutter analyze --no-pub`; registrar resultados sin ejecutar integración PostgreSQL, SQL, migraciones ni consultas a base de datos en `/Users/matybazan/Documents/api-tooapp/docs/admin-traceability.md`.
+- [X] T098 [US4] Quitar `Cerrar sesión` del appbar desktop y compacto, conservarlo en el drawer y cubrir ambos layouts con pruebas widget en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/app/layout/admin_scaffold.dart` y `/Users/matybazan/Documents/dashboard_tooapp/test/src/app/admin_scaffold_accessibility_test.dart`.
+
+## Phase 17: Inicio operativo
+
+**Objetivo**: Priorizar pendientes verificados en Inicio, enlazar a listados respaldados y excluir métricas con semántica incorrecta. El resumen API existente fue revisado por `api-contract-reviewer`; no requiere cambio de contrato.
+
+**Prueba independiente**: Con respuestas del resumen simuladas, un administrador ve primero las tres tarjetas en el orden aprobado, sus conteos auténticos, destinos existentes, métricas válidas abajo, y estados loading/error/denied/empty sin cifras inventadas. La vista conserva teclado, semántica y cortes responsive acordados. No se usa una base de datos real.
+
+- [X] T099 [US4] Registrar en `specs/001-admin-dashboard/contracts/admin-api-matrix.md` la verificación del resumen, permisos, filtros/listados destino, límites de semántica y estado actualizado de G4.
+- [X] T100 [US4] Reordenar `lib/src/features/home/presentation/home_page.dart` para mostrar primero “Pendientes por resolver” con prestadores, reseñas y contactos; mover métricas generales debajo y excluir `publishedServices`.
+- [X] T101 [US4] Conectar en `lib/src/features/home/presentation/home_page.dart` cada tarjeta a rutas actuales; pasar `accountType=PROVIDER` desde `lib/src/app/router/admin_router.dart` a `lib/src/features/accounts/presentation/accounts_page.dart` y conservar los filtros/API respaldados en `/reports` y `/contacts`.
+- [X] T102 [US4] Distinguir loading, error/reintento, respuesta vacía y 401/403 en `lib/src/features/home/presentation/home_page.dart` sin asumir ceros ni comunicar éxito.
+- [X] T103 [US4] Añadir pruebas mock de conteos, orden, navegación, exclusión de servicios y estados en `test/src/features/home/home_page_test.dart` y `test/src/app/router_access_test.dart`.
+- [X] T104 [US4] Verificar semántica/teclado y reflow a <768, 768–1199 y ≥1200 px con pruebas en `test/src/features/home/` y ajuste de `lib/src/features/home/presentation/home_page.dart`.
+- [X] T105 [US4] Actualizar la matriz API/dashboard y escenarios ejecutables en `specs/001-admin-dashboard/contracts/admin-api-matrix.md` y `specs/001-admin-dashboard/quickstart.md` tras revisión del contrato API.
+- [X] T106 [US4] Reemplazar las tarjetas métricas aisladas por una cabecera visual TooApp, una bandeja integrada de pendientes y paneles agrupados para métricas y altas en `lib/src/features/home/presentation/home_page.dart`, sin agregar datos ni gráficas no respaldadas.
+
+**Dependencias**: T099 y T105 documentan evidencia y no alteran API; T100 precede a T101–T104. T103 y T104 comparten tests, por lo que se integran secuencialmente. No se ejecutan migraciones, Prisma, SQL ni conexiones a base de datos.
+
+**MVP**: T099–T104. T105 completa la trazabilidad y guía de aceptación.
+
+## Phase 18: Espaciado consistente de formularios
+
+**Objetivo**: Mejorar la legibilidad de todos los formularios de carga y edición del dashboard con separación común entre campos y grupos, manteniendo compactas las zonas de búsqueda y filtros.
+
+**Independent Test**: En formularios de altas/edición de categorías, reseñas, membresías, usuarios y prestadores, cada campo tiene 16 px de separación vertical y los grupos 24 px; los diálogos/formularios se desplazan en viewport compacto sin recortar el botón Guardar. Las toolbars de búsqueda/filtros conservan su densidad compacta.
+
+- [X] T107 [US4] Crear un layout reutilizable de formulario y centralizar los valores de espaciado (16 px entre campos, 24 px entre grupos) en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/app/layout/admin_form_layout.dart` y `/Users/matybazan/Documents/dashboard_tooapp/lib/src/core/theme/admin_theme.dart`.
+- [X] T108 [P] [US4] Aplicar el layout compartido a formularios de alta/edición y diálogos de categorías, reseñas y membresías; conservar compactas las búsquedas/filtros en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/categories/presentation/categories_page.dart`, `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/reviews/presentation/reviews_page.dart` y `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/memberships/presentation/memberships_page.dart`.
+- [X] T109 [P] [US4] Aplicar el layout compartido a los formularios de edición de usuarios y prestadores, incluida la pantalla conjunta de cuentas, sin agregar localidad no editable ni campos fuera de allowlist en `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/accounts/presentation/accounts_page.dart`, `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/users/presentation/users_page.dart` y `/Users/matybazan/Documents/dashboard_tooapp/lib/src/features/providers/presentation/providers_page.dart`.
+- [ ] T110 [US4] Revisar visualmente formularios y diálogos en anchos amplios/compactos; confirmar separaciones 16/24 px, orden de foco, desplazamiento vertical, acciones alcanzables y que las zonas de búsqueda/filtros sigan compactas, registrando el resultado en `/Users/matybazan/Documents/dashboard_tooapp/specs/001-admin-dashboard/quickstart.md`.
+
+**Dependencias**: T107 precede a T108 y T109. T108 y T109 trabajan en archivos distintos y pueden avanzar en paralelo. T110 requiere completar ambos grupos.
+
+**MVP del incremento visual**: T107–T110. No requiere cambios al API, contratos, modelos, esquema ni base de datos.
+
+## Dependencias adicionales para el incremento visual
+
+- T107 bloquea T108–T109 porque ambos consumen el layout/token común.
+- T108 y T109 son paralelizables después de T107 porque modifican conjuntos de pantallas distintos.
+- T110 es la revisión de aceptación posterior a T108–T109.
+
+## Estrategia actualizada
+
+Para el incremento más reciente, completar T107 primero, aplicar el patrón a todas las superficies de formulario en T108–T109 y cerrar con la revisión visual T110. No agregar ni ejecutar pruebas automatizadas por este cambio; verificar espaciado, compactación de filtros y adaptación visual según quickstart.

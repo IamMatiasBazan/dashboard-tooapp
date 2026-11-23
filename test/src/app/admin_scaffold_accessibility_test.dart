@@ -127,7 +127,9 @@ void main() {
       expect(find.text(label), findsNothing);
     }
     expect(tester.getSemantics(find.text('Reportes').first), isNotNull);
-    expect(find.byTooltip('Cerrar sesión'), findsOneWidget);
+    expect(find.text('Cerrar sesión'), findsOneWidget);
+    expect(find.byTooltip('Cerrar sesión'), findsNothing);
+    expect(find.byIcon(Icons.logout), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     expect(FocusManager.instance.primaryFocus, isNotNull);
@@ -147,6 +149,7 @@ void main() {
 
     expect(find.byType(NavigationRail), findsNothing);
     expect(find.byIcon(Icons.menu), findsOneWidget);
+    expect(find.byTooltip('Cerrar sesión'), findsNothing);
     expect(tester.takeException(), isNull);
     expect(find.text('Contenido principal'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.menu));

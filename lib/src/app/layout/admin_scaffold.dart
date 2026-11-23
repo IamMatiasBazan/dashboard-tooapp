@@ -20,7 +20,11 @@ class AdminScaffold extends StatelessWidget {
       _NavigationItem('Contactos', '/contacts', Icons.chat_bubble_outline),
     ]),
     _NavigationGroup('Personas', [
-      _NavigationItem('Usuarios y prestadores', '/accounts', Icons.people_outline),
+      _NavigationItem(
+        'Usuarios y prestadores',
+        '/accounts',
+        Icons.people_outline,
+      ),
       _NavigationItem('Reseñas', '/reviews', Icons.rate_review_outlined),
     ]),
     _NavigationGroup('Gestión', [
@@ -52,16 +56,7 @@ class AdminScaffold extends StatelessWidget {
     if (compact) {
       return Scaffold(
         backgroundColor: AdminTheme.canvas,
-        appBar: AppBar(
-          title: Text(selected.label, maxLines: 1),
-          actions: [
-            IconButton(
-              tooltip: 'Cerrar sesión',
-              onPressed: session.logout,
-              icon: const Icon(Icons.logout),
-            ),
-          ],
-        ),
+        appBar: AppBar(title: Text(selected.label, maxLines: 1)),
         drawer: SizedBox(
           width: MediaQuery.sizeOf(context).width.clamp(280.0, 360.0),
           child: _navigationDrawer(
@@ -96,7 +91,6 @@ class AdminScaffold extends StatelessWidget {
                   _DesktopTopBar(
                     current: selected,
                     displayName: session.displayName,
-                    onLogout: session.logout,
                   ),
                   Expanded(child: child),
                 ],
@@ -218,15 +212,10 @@ class AdminScaffold extends StatelessWidget {
 }
 
 class _DesktopTopBar extends StatelessWidget {
-  const _DesktopTopBar({
-    required this.current,
-    required this.displayName,
-    required this.onLogout,
-  });
+  const _DesktopTopBar({required this.current, required this.displayName});
 
   final _NavigationItem current;
   final String? displayName;
-  final VoidCallback onLogout;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -272,11 +261,6 @@ class _DesktopTopBar extends StatelessWidget {
           Text(displayName!, maxLines: 1, overflow: TextOverflow.ellipsis),
           const SizedBox(width: 12),
         ],
-        IconButton(
-          tooltip: 'Cerrar sesión',
-          onPressed: onLogout,
-          icon: const Icon(Icons.logout),
-        ),
       ],
     ),
   );

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../app/layout/admin_filter_panel.dart';
 import '../../../app/layout/admin_data_table.dart';
 import '../../../app/layout/admin_page_header.dart';
+import '../../../app/layout/admin_form_layout.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_controller.dart';
 import '../data/reviews_remote_data_source.dart';
@@ -445,15 +446,24 @@ class _ModerationReasonDialogState extends State<_ModerationReasonDialog> {
     ),
     content: Form(
       key: _formKey,
-      child: TextFormField(
-        controller: _controller,
-        autofocus: true,
-        minLines: 2,
-        maxLines: 4,
-        maxLength: 500,
-        decoration: const InputDecoration(labelText: 'Motivo obligatorio'),
-        validator: (value) =>
-            value == null || value.trim().isEmpty ? 'Escribí un motivo.' : null,
+      child: AdminFormLayout(
+        groups: [
+          [
+            TextFormField(
+              controller: _controller,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 4,
+              maxLength: 500,
+              decoration: const InputDecoration(
+                labelText: 'Motivo obligatorio',
+              ),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Escribí un motivo.'
+                  : null,
+            ),
+          ],
+        ],
       ),
     ),
     actions: [

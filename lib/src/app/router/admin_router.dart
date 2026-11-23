@@ -41,7 +41,12 @@ GoRouter createAdminRouter(AdminSession session) => GoRouter(
           path: '/categories',
           builder: (context, state) => const CategoriesPage(),
         ),
-        GoRoute(path: '/accounts', builder: (context, state) => const AccountsPage()),
+        GoRoute(
+          path: '/accounts',
+          builder: (context, state) => AccountsPage(
+            initialAccountType: state.uri.queryParameters['accountType'],
+          ),
+        ),
         GoRoute(
           path: '/reviews',
           builder: (context, state) => const ReviewsPage(),

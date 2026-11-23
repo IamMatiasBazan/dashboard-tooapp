@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_page_header.dart';
+import '../../../app/layout/admin_form_layout.dart';
 import '../../../app/layout/admin_filter_panel.dart';
 import '../../../app/layout/admin_data_table.dart';
 import '../../../core/network/api_client.dart';
@@ -589,6 +590,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: Text(
       widget.category == null ? 'Nueva categoría' : 'Editar categoría',
     ),
@@ -596,30 +598,31 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
       width: 420,
       child: Form(
         key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _name,
-              autofocus: true,
-              maxLength: 100,
-              decoration: const InputDecoration(labelText: 'Nombre'),
-              validator: (value) => value == null || value.trim().length < 2
-                  ? 'Ingresá al menos 2 caracteres'
-                  : null,
-            ),
-            TextFormField(
-              controller: _icon,
-              decoration: const InputDecoration(
-                labelText: 'URL del ícono (opcional)',
+        child: AdminFormLayout(
+          groups: [
+            [
+              TextFormField(
+                controller: _name,
+                autofocus: true,
+                maxLength: 100,
+                decoration: const InputDecoration(labelText: 'Nombre'),
+                validator: (value) => value == null || value.trim().length < 2
+                    ? 'Ingresá al menos 2 caracteres'
+                    : null,
               ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) return null;
-                return Uri.tryParse(value)?.hasAbsolutePath == true
-                    ? null
-                    : 'Ingresá una URL válida';
-              },
-            ),
+              TextFormField(
+                controller: _icon,
+                decoration: const InputDecoration(
+                  labelText: 'URL del ícono (opcional)',
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) return null;
+                  return Uri.tryParse(value)?.hasAbsolutePath == true
+                      ? null
+                      : 'Ingresá una URL válida';
+                },
+              ),
+            ],
           ],
         ),
       ),

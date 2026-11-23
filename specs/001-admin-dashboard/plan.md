@@ -1,7 +1,7 @@
 # Implementation Plan: TÖÖ Admin Dashboard y API administrativa
 
-**Branch**: `001-admin-dashboard` | **Date**: 2026-11-17 | **Spec**: [spec.md](spec.md)
-**Status**: Approved; resumen de Inicio ampliado y pantalla conjunta de lectura aprobada el 2026-11-18
+**Branch**: `001-admin-dashboard` | **Date**: 2026-11-23 | **Spec**: [spec.md](spec.md)
+**Status**: Approved; plan actualizado con edición permitida en la pantalla conjunta y espaciado uniforme de formularios, 2026-11-23
 
 **Input**: Especificación administrativa del dashboard y sus contratos de API asociados.
 
@@ -9,7 +9,7 @@
 
 ## Summary
 
-Construir una consola web Flutter responsive y completar el API Express/Prisma con operaciones administrativas reales para cada opción aprobada. La primera entrega autoriza solo al rol `ADMIN`; las cuentas se aprovisionan por un operador autorizado fuera de la consola. La gestión usa consulta, creación/edición cuando aplique y transiciones de estado con historial conservado; la pantalla conjunta Usuarios y prestadores es de solo lectura y no ofrece mutaciones. Pagos quedan fuera de v1; reseñas pueden ocultarse/restaurarse con motivo y auditoría. La localidad es un dato relacionado de solo lectura, sin módulo administrativo propio. No se habilita una opción del dashboard hasta que su ruta protegida, validación, controller, lógica, persistencia y modelo/DTO estén implementados y probados.
+Construir una consola web Flutter responsive y completar el API Express/Prisma con operaciones administrativas reales para cada opción aprobada. La primera entrega autoriza solo al rol `ADMIN`; las cuentas se aprovisionan por un operador autorizado fuera de la consola. La pantalla conjunta de Usuarios y prestadores permite leer y editar solo mediante los `GET`/`PATCH` existentes y sus allowlists; no crea ni borra cuentas, y cambiar estado de cuenta no aprueba ni rechaza prestadores. Los formularios de carga y edición usan 16 px entre campos y 24 px entre grupos; las búsquedas y filtros conservan su formato compacto. Pagos quedan fuera de v1; reseñas pueden ocultarse/restaurarse con motivo y auditoría. La localidad es un dato relacionado de solo lectura, sin módulo administrativo propio. No se habilita una opción del dashboard hasta que su ruta protegida, validación, controller, lógica, persistencia y modelo/DTO estén implementados y probados.
 
 La auditoría de `api-tooapp` del 2026-11-17 confirma que ya existen rutas protegidas Bearer para usuarios, prestadores, categorías, reportes, contactos, reseñas, portafolio y niveles de membresía; varias son solo de lectura. El plan diferencia esas operaciones existentes de las pendientes. Los cambios backend siguen el patrón `routes → middleware/validate → controller → service → repository → Prisma`, y Flutter se organiza por `features/<funcionalidad>/{data,models,presentation}`. Ninguna operación propuesta se considera disponible hasta verificar su implementación.
 
@@ -94,7 +94,7 @@ Los paths de esta sección son **rutas actuales** solo cuando se identifican com
 | Área / estado actual | Contratos actuales confirmados | Contratos propuestos para cubrir la especificación | Persistencia, controller/service y autorización | Decisión o dependencia |
 |---|---|---|---|---|
 | Acceso: parcial (propuesta inicial, luego reemplazada) | `POST /auth/login`, `/auth/refresh`, `/auth/logout`; `UserRole` incluye `ADMIN` y `SUPPORT`; registro público acepta solo `CLIENT`/`PROVIDER`. | La propuesta inicial de cookies fue descartada en la aclaración del 2026-11-17; no existe endpoint de alta de ADMIN. | Middleware administrativo valida cuenta activa y `requireRole('ADMIN')`; usar JWT Bearer con la app web. | Procedimiento externo de aprovisionamiento ADMIN; nunca exponer alta o elevación a ADMIN por API. |
-| Inicio: resumen administrativo implementado | No hay resumen global confirmado previo; `/provider/me/home` sigue siendo propio del prestador. | `GET /admin/dashboard/summary?periodDays=7|30` devuelve totales, pendientes y altas recientes según FR-008. | Ruta Bearer protegida por `ADMIN`; conteos transaccionales desde User, ProviderProfile, Category, ProviderSecondaryCategory, ContactIntent, Review y Report. | Período móvil 7/30 días; perfiles antiguos se inicializan como `PENDING`; métricas no crean entidades Service ni chat. |
+| Inicio: resumen administrativo implementado; portada operativa en curso | `GET /admin/dashboard/summary?periodDays=7|30` devuelve `{generatedAt, period, totals, pending, growth}`; ruta Bearer protegida por `ADMIN`. | No se requiere cambio del API. El cliente conecta conteos a la navegación existente y presenta solo métricas válidas. | Conteos transaccionales desde User, ProviderProfile, Category, ProviderSecondaryCategory, ContactIntent, Review y Report. El listado unificado `GET /admin/accounts` acepta `accountType=PROVIDER`; su DTO no incluye estado de verificación. | `publishedServices` es una suma de asociaciones de categorías y se excluye de Inicio. Los conteos agregados de reseñas reportadas y las filas de reportes tienen distinta granularidad. No hay mutación de verificación. |
 | Reportes: parcial | **Actual** `GET /admin/reports?type=&isResolved=`; `PATCH /admin/reports/:id/resolve`. Listado ordenado descendente, sin paginación. | Conservar filtros `type`/`isResolved`; la UI pagina localmente el conjunto recibido. No enviar `page`, `limit` ni búsqueda al API. No añadir reapertura, eliminación, notas o asignación. | Reutilizar `Report` y controller/service/repository; `ADMIN` obligatorio. | La UI conserva filtros por tipo y resolución; sin metadata de paginación remota. |
 | Categorías: parcial | **Actual** `GET /admin/categories?status=&active=`; `POST /admin/categories/unify`. | Conservar filtros remotos `status`/`active`; búsqueda por nombre y paginación, si se presentan, son locales al conjunto recibido. No enviar `search`, `page` ni `limit`. Mantener creación `PENDING`, edición de nombre/icono y estado. Transiciones: `PENDING→APPROVED/REJECTED`; `REJECTED` terminal. Desactivar solo categorías `APPROVED`. | Reutilizar `Category`; validación Zod estricta, transiciones en service, transacción para unificación, protección `ADMIN`; no DELETE genérico. | Unificar solo `PENDING` en `APPROVED`, IDs distintos; devolver conflicto en estado obsoleto. |
 | Usuarios: sin administración global | `User` existe; no hay router admin/listado global. | `GET /admin/users?search=&role=&isAccountActive=&localityId=&page=&limit=`, `GET /admin/users/:userId`, `PATCH /admin/users/:userId`, `PATCH /admin/users/:userId/status`. Campos visibles: id, nombre, apellido, email, teléfono, rol, localidad y estado. Editables: nombre, apellido, teléfono, localidad y estado. | Reutilizar `User`; excluir DNI, contraseña/hash y tokens; no crear usuarios desde consola ni cambiar roles; desactivar revoca refresh tokens. | Búsqueda solo nombre/email/teléfono; no alta de cuentas ni cambio de rol. |
@@ -164,6 +164,7 @@ lib/
     └── features/
         ├── access/{data,models,presentation}/
         ├── home/presentation/
+        ├── accounts/{data,models,presentation}/
         ├── users/{data,models,presentation}/
         ├── providers/{data,models,presentation}/
         ├── categories/{data,models,presentation}/
@@ -182,6 +183,8 @@ Only modules with complete API/UI flows appear in the drawer. Payments and local
 - Use `LayoutBuilder`/available width and avoid setting breakpoint numbers until visual review. Active route exposes current section semantics.
 - Data modules use typed `data` repository + API DTO/model mapping, presentation state, and screens/widgets. Screens do not issue HTTP requests or parse untyped JSON.
 - Forms have allowlisted editable fields only. Status changes have clear current and target state; archive/deactivate is distinct from delete. Review moderation requires reason. Category unification identifies source, target and impact and is confirmed before submit.
+- All data-entry and edit forms use a shared layout/token: 16 px vertical separation between consecutive fields and 24 px between field groups. Keep search and filter toolbars compact; they do not inherit form spacing. Apply the same shared form layout to accessibly scrollable dialogs and page forms, with no horizontal overflow at compact widths.
+- The combined `/accounts` screen keeps both account types together. A row action loads user/provider detail, opens an allowlisted edit form, calls the existing PATCH, then reloads the combined list after server confirmation. Account status uses `PATCH /admin/users/:userId/account-status`; provider profile updates use `PATCH /admin/providers/:providerProfileId`. No administrative account/profile POST, PUT or DELETE is introduced, and account status is not provider verification.
 - Every screen handles loading, empty, no matches, success and error. `401` triggers session reauthentication; `403` renders access denied; `409` refreshes the record and explains concurrent change; network/5xx errors cannot show success.
 - Accessibility includes focus order/visibility, keyboard activation, names and state through Flutter Semantics, sufficient contrast and enlarged text without clipped actions.
 - Design tokens remain centralized in `lib/src/core/theme/admin_theme.dart`. Kite contributes composition only: grouped sidebar, contextual topbar, local list toolbar and compact tables. Use TooApp mobile tokens: primary blue `#0875CE`, success green `#007A59`, and canvas `#F6F6F7`; do not copy reference metrics, labels, commerce data or colors. Use the installed Flutter Material 3 widgets and Material Icons; do not add an icon package or API behavior without contract support.
@@ -251,7 +254,7 @@ No tests are run or written during plan generation. During implementation, use e
 | Decision | Approved rule | Contract implication |
 |---|---|---|
 | Browser access and admin provisioning | Web uses the current JWT Bearer login/refresh/logout contract and allows the dashboard origin; development wildcard reflects loopback origins only. ADMIN accounts are provisioned out of band; no API or dashboard endpoint may create or elevate ADMIN. | Validate active account and exact ADMIN role on every admin request; preserve mobile Bearer contracts. No cookie/CSRF contract is added.
-| Users/providers | Superseded by Addendum 2026-11-18: one combined read-only screen for CLIENT and PROVIDER. No profile, account-status, or portfolio mutations are exposed from this screen. | Add protected GET `/admin/accounts` with global filters and pagination; reuse existing models/tables without schema or migration changes. Exclude DNI, credentials, hashes, tokens, and coordinates.
+| Users/providers | Superseded by Addendum 2026-11-23: one combined screen for CLIENT and PROVIDER with detail and profile/account-status edits through existing GET/PATCH allowlists. No account/profile creation or deletion, role changes, provider verification decisions, or portfolio moderation in this screen. | Keep protected GET `/admin/accounts`; use `GET /admin/users/:userId`, `GET /admin/providers/:providerProfileId`, `PATCH /admin/users/:userId`, `PATCH /admin/users/:userId/account-status`, and `PATCH /admin/providers/:providerProfileId`. Reuse models/tables without schema or migration changes. Exclude DNI, credentials, hashes, tokens, and coordinates.
 | Categories | Create as PENDING; edit name/icon; PENDING may transition to APPROVED or REJECTED; REJECTED is terminal. Only APPROVED categories can be disabled. | Validate transitions in service; stale transitions return 409; no hard delete except existing transactional unification.
 | Contacts | PENDING→SCHEDULED/CANCELLED; SCHEDULED→COMPLETED/CANCELLED; terminal states cannot reopen. Admin list omits free-text problem description. Log actor, timestamp and transition. | Queries filter by state/provider/category/client; schedule date required for SCHEDULED.
 | Services/portfolio | No independent Service model; service offerings are represented by provider profile and category relations. Portfolio images can be hidden/restored while preserving original files, with moderation audit. | No Service table; add reversible image visibility/archive state only.
@@ -262,6 +265,18 @@ No tests are run or written during plan generation. During implementation, use e
 | Lists and dashboard dependencies | Admin lists use page>=1, limit default 20, maximum 100. Approved searches: users name/email/phone; providers name/category/locality; categories name; contacts state/provider/category/client. Use Provider, Dio and go_router; centralize approved web theme tokens. | Add page/limit to report/category admin lists and return pagination metadata. Resolve compatible package versions against dashboard SDK at setup.
 
 Package version resolution and environment-specific origin configuration are implementation setup checks, not business gates. `FR-030` is aligned with the approved read-only location scope; no locality CRUD or payments module is planned in v1.
+
+### Addendum 2026-11-23: edición conjunta y distribución de formularios
+
+Este addendum sustituye la decisión de solo lectura del Addendum 2026-11-18 para la pantalla conjunta Usuarios y prestadores. La spec aprobada y el contrato actual del API determinan el alcance:
+
+- Mantener `/accounts` como única pantalla conjunta para CLIENT y PROVIDER, con el listado global `GET /admin/accounts`.
+- Obtener detalle y editar campos permitidos mediante `GET/PATCH /admin/users/:userId`, `GET/PATCH /admin/providers/:providerProfileId` y `PATCH /admin/users/:userId/account-status`. Usar `User.id` para la ruta de estado; usar `ProviderProfile.id` para detalle/edición del perfil.
+- Mostrar el resultado solo después de la respuesta confirmada del servidor y volver a consultar la lista. No agregar `POST`, `PUT` ni `DELETE` administrativo; no cambiar roles, moderar portafolio ni aprobar/rechazar verificación desde esta pantalla.
+- Centralizar el patrón de distribución para todos los formularios de carga/edición: 16 px entre campos y 24 px entre grupos. Búsquedas y filtros siguen compactos. Esto es una decisión de presentación; no requiere cambios de API, datos, esquema ni base de datos.
+- Conservar GET `/admin/accounts` como DTO de lista de lectura; las acciones de escritura se realizan únicamente por las rutas de detalle/actualización ya existentes y sus validaciones actuales.
+
+**Diseño y validación**: el formulario compartido debe ser operable con teclado y lector de pantalla, mantener orden de foco y desplazamiento vertical cuando no quepa en un viewport compacto. La verificación de aceptación comprueba 16/24 px entre campos/grupos en formularios de carga/edición y confirma que toolbars de búsqueda/filtros mantengan la densidad compacta. Verificar fixtures/mock y análisis estático; no conectar a base de datos.
 
 ## Recommended Technical Order
 
@@ -337,11 +352,21 @@ Para que el cambio sea perceptible y consistente, las pantallas comparten un enc
 - Reseñas reportadas: reseñas distintas que tienen al menos un `Report.reviewId` vinculado no resuelto.
 - Novedades de contacto: `ContactIntent.status=PENDING`, presentadas como solicitudes de contacto, no como mensajes de chat.
 
-Flutter reemplaza las tarjetas de navegación de Inicio por indicadores no clicables, selector 7/30 días, estado de carga y error con reintento. La navegación permanece en el drawer.
+El endpoint fue implementado en `src/modules/admin-dashboard/` y el cliente tipado ya consulta el resumen. La portada operativa se concreta en el addendum 2026-11-23; ese orden posterior reemplaza la propuesta anterior de indicadores no clicables y ubica los pendientes arriba con navegación a listados existentes.
+
+## Addendum 2026-11-23: inicio operativo y estado de G4
+
+La aclaración vigente requiere que “Pendientes por resolver” sea la primera sección, en orden prestadores por verificar, reseñas reportadas y contactos pendientes. Cada tarjeta usa el conteo del resumen autenticado y enlaza al listado existente: prestadores a `/accounts?accountType=PROVIDER` (la ruta `/providers` no está registrada en el router actual), reportes a `/reports` y contactos a `/contacts`. La lista combinada no expone el estado de verificación, por lo que el enlace solo permite consultar prestadores; no ofrece aprobar/rechazar. El conteo `reportedReviews` representa reseñas distintas y no se debe presentar como cantidad equivalente de filas de reportes.
+
+Las métricas de usuarios registrados y prestadores activos, junto con las altas recientes y su selector 7/30 días, aparecen debajo de pendientes. `publishedServices` queda excluido mientras represente asociaciones de categorías, no servicios publicados. La vista usa loading/error, reintento, respuesta vacía y denegación de acceso; el cero se muestra únicamente cuando viene en una respuesta válida. El reflow de tarjetas usa los cortes acordados: una columna bajo 768 px, dos entre 768–1199 px y tres desde 1200 px.
+
+La contradicción de G4 queda resuelta: el resumen administrativo no está bloqueado por ausencia del contrato; API, DTO y guard `ADMIN` existen. G4 queda **desbloqueado e implementado para integración de lectura**; las pruebas widget mock verifican tarjetas, destinos, exclusión de `publishedServices`, estados y reflow responsive. No se ejecutó revisión manual en navegador. La ausencia de campo y mutación de verificación sigue siendo una limitación explícita y no re-bloquea el consumo de conteos.
+
+La composición visual ampliada usa una cabecera de bienvenida TooApp, una bandeja unificada de filas priorizadas y paneles de métricas agrupadas. No se introducen gráficas históricas ni cifras derivadas porque el resumen solo ofrece totales para un período, no una serie temporal.
 
 ## Addendum 2026-11-18: lista conjunta de usuarios y prestadores
 
-Este addendum es la decisión vigente para FR-024/FR-025 y reemplaza cualquier sección anterior del plan que proponga pantallas separadas, edición de perfiles, cambio de estado de cuenta o moderación de portafolio desde Usuarios/Prestadores. Las demás áreas administrativas permanecen disponibles según sus requisitos propios.
+Este addendum registró el diseño vigente el 2026-11-18 para FR-024/FR-025. Su decisión de solo lectura quedó reemplazada por el Addendum 2026-11-23; el resto de sus decisiones de listado, filtros, privacidad y paginación global permanece vigente.
 
 ### Decisiones de API
 
@@ -351,27 +376,27 @@ Este addendum es la decisión vigente para FR-024/FR-025 y reemplaza cualquier s
 - `q` busca en los campos de identidad ya admitidos (nombre, apellido, email y teléfono); el DTO de lista conserva la minimización de datos de FR-040 y excluye DNI, credenciales, hashes, tokens y coordenadas.
 - Aplicar filtros antes del conteo y de paginar. Orden global estable: `createdAt` descendente y `User.id` ascendente como desempate. El total cuenta ambos roles después de aplicar filtros. El repositorio puede consultar ramas disjuntas de rol, combinar por la misma clave de orden y recortar la página global; no debe combinar páginas parciales como si fueran una página conjunta.
 - Respuesta de lista sigue el contrato ya usado por `admin-read`: `{data: AccountListItem[], total, page, limit}`. `AccountListItem` tiene `id`, discriminante `accountType`, campos básicos permitidos, estado de cuenta, localidad relacionada, `createdAt` y `providerProfile` nullable con categoría principal/estado de disponibilidad para `PROVIDER`.
-- No reutilizar PATCH desde esta vista. Cualquier futura escritura requiere una nueva decisión explícita y no se infiere de los endpoints actuales.
+- En la decisión original del 2026-11-18 no se habilitó PATCH desde esta vista; esa limitación fue reemplazada el 2026-11-23 por la decisión de editar mediante las rutas PATCH existentes y allowlists actuales.
 
 ### Decisiones de Flutter
 
 - Crear `features/accounts/{data,models,presentation}` para modelo discriminado, data source, repository y pantalla conjunta.
 - Reemplazar los destinos y entradas separadas `/users` y `/providers` del router/drawer por `/accounts` y la etiqueta `Usuarios y prestadores`. Mantener Inicio y todos los otros módulos administrativos aprobados.
-- La pantalla usa una tabla de solo lectura con filtro de tipo, búsqueda/filtros admitidos, paginación global, estados de carga/vacío/error y reintento. No mostrar menús de editar, activar/desactivar ni moderar portafolio; no mantener una segunda pantalla de usuario/prestador accesible en el drawer.
+- En la decisión inicial, la pantalla se definió con una tabla de solo lectura, filtros, paginación global y estados de carga/vacío/error. El Addendum 2026-11-23 reemplazó la restricción de lectura para permitir edición allowlisted y cambio de estado de cuenta; sigue sin permitirse creación/borrado, cambio de rol, aprobación/rechazo de verificación ni moderación de portafolio.
 - El resto del shell conserva accesibilidad, foco, texto ampliado y tokens vigentes TooApp (`#0875CE`, `#007A59`, `#F6F6F7`).
 
 ### Constitución, privacidad y verificación
 
-- Principios I–III: la acción se limita a consulta, la ruta exige `ADMIN`, los campos usan allowlist y no se amplían permisos por el hecho de mostrar el rol de cuenta.
+- Principios I–III: la pantalla permite consulta y únicamente las ediciones que respaldan los GET/PATCH actuales; cada ruta exige `ADMIN`, los campos usan allowlists y el rol de cuenta no puede cambiarse desde la consola.
 - Principio VII: la experiencia usa tokens visuales centralizados.
 - Principios VIII–X: mostrar solo respuesta confirmada; cubrir autorización, query, filtros, orden/paginación global, errores, DTO allowlist y accesibilidad con pruebas unitarias/HTTP mock.
 - Restricción absoluta de base de datos: no conectar, consultar, ejecutar SQL, aplicar migraciones ni inspeccionar datos; no se requiere cambio de esquema. No ejecutar pruebas de integración PostgreSQL para este incremento.
-- Gate post-diseño: PASS. El endpoint es de lectura sobre modelos existentes, la UI no muta registros y el contrato puede verificarse con repositorios simulados. No queda decisión funcional pendiente para planificar el incremento.
+- Gate post-diseño: PASS. El listado sigue siendo de lectura sobre modelos existentes; las mutaciones de perfil/estado usan rutas PATCH existentes, sin cambios de esquema, y pueden verificarse con repositorios simulados. El espaciado uniforme solo afecta presentación. No quedan decisiones funcionales pendientes para planificar este incremento.
 
 ### Orden de implementación del incremento
 
 1. Añadir esquema, contrato OpenAPI, controller/service/repository y pruebas API mock para autorización, validación estricta, combinación de roles, filtros, total, orden estable y fronteras de página.
 2. Añadir modelos/data source/repository Flutter y pruebas de parsing/error del contrato.
-3. Construir `/accounts`, fusionar en router y drawer, retirar accesos separados a edición/estado/portafolio para estas poblaciones y cubrir estados responsivos y de solo lectura.
+3. Construir `/accounts`, fusionar en router y drawer, cargar detalles con los GET existentes, habilitar los PATCH permitidos, refrescar tras confirmación y cubrir estados responsivos/error. Aplicar el patrón compartido de formularios de 16 px entre campos y 24 px entre grupos; mantener compactas las zonas de filtros.
 4. Ejecutar únicamente análisis y pruebas mock/unitarias declaradas en `quickstart.md`; no usar base real, migraciones ni tareas de datos.
 

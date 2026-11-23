@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../app/layout/admin_page_header.dart';
 import '../../../app/layout/admin_filter_panel.dart';
 import '../../../app/layout/admin_data_table.dart';
+import '../../../app/layout/admin_form_layout.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_controller.dart';
 import '../data/providers_remote_data_source.dart';
@@ -613,55 +614,58 @@ class _ProviderEditDialogState extends State<_ProviderEditDialog> {
       child: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _firstName,
-                decoration: const InputDecoration(labelText: 'Nombre'),
-                validator: _required,
-              ),
-              TextFormField(
-                controller: _lastName,
-                decoration: const InputDecoration(labelText: 'Apellido'),
-                validator: _required,
-              ),
-              TextFormField(
-                controller: _phone,
-                decoration: const InputDecoration(labelText: 'Teléfono'),
-                validator: _required,
-              ),
-              TextFormField(
-                controller: _bio,
-                minLines: 2,
-                maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Descripción profesional',
+          child: AdminFormLayout(
+            groups: [
+              [
+                TextFormField(
+                  controller: _firstName,
+                  decoration: const InputDecoration(labelText: 'Nombre'),
+                  validator: _required,
                 ),
-              ),
-              TextFormField(
-                controller: _experience,
-                decoration: const InputDecoration(
-                  labelText: 'Años de experiencia',
+                TextFormField(
+                  controller: _lastName,
+                  decoration: const InputDecoration(labelText: 'Apellido'),
+                  validator: _required,
                 ),
-                keyboardType: TextInputType.number,
-                validator: _nonNegativeInteger,
-              ),
-              TextFormField(
-                controller: _minimumPrice,
-                decoration: const InputDecoration(
-                  labelText: 'Precio mínimo (ARS)',
+                TextFormField(
+                  controller: _phone,
+                  decoration: const InputDecoration(labelText: 'Teléfono'),
+                  validator: _required,
                 ),
-                keyboardType: TextInputType.number,
-                validator: _optionalNonNegativeInteger,
-              ),
-              CheckboxListTile(
-                value: _isMatriculado,
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Está matriculado'),
-                onChanged: (value) =>
-                    setState(() => _isMatriculado = value ?? false),
-              ),
+              ],
+              [
+                TextFormField(
+                  controller: _bio,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Descripción profesional',
+                  ),
+                ),
+                TextFormField(
+                  controller: _experience,
+                  decoration: const InputDecoration(
+                    labelText: 'Años de experiencia',
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: _nonNegativeInteger,
+                ),
+                TextFormField(
+                  controller: _minimumPrice,
+                  decoration: const InputDecoration(
+                    labelText: 'Precio mínimo (ARS)',
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: _optionalNonNegativeInteger,
+                ),
+                CheckboxListTile(
+                  value: _isMatriculado,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Está matriculado'),
+                  onChanged: (value) =>
+                      setState(() => _isMatriculado = value ?? false),
+                ),
+              ],
             ],
           ),
         ),

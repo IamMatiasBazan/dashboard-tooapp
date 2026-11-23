@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../app/layout/admin_filter_panel.dart';
 import '../../../app/layout/admin_data_table.dart';
 import '../../../app/layout/admin_page_header.dart';
+import '../../../app/layout/admin_form_layout.dart';
+import '../../../core/theme/admin_theme.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_controller.dart';
 import '../data/memberships_remote_data_source.dart';
@@ -113,8 +115,8 @@ class _MembershipsPageState extends State<MembershipsPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Wrap(
-                spacing: 12,
-                runSpacing: 8,
+                spacing: AdminTheme.formFieldSpacing,
+                runSpacing: AdminTheme.formFieldSpacing,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   SizedBox(
@@ -446,37 +448,39 @@ class _TierEditDialogState extends State<_TierEditDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: Text(widget.tier == null ? 'Nuevo nivel' : 'Editar nivel'),
     content: Form(
       key: _formKey,
       child: SizedBox(
         width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _name,
-              decoration: const InputDecoration(labelText: 'Nombre'),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Campo obligatorio'
-                  : null,
-            ),
-            TextFormField(
-              controller: _description,
-              decoration: const InputDecoration(labelText: 'Descripción'),
-              maxLength: 255,
-            ),
-            TextFormField(
-              controller: _price,
-              decoration: const InputDecoration(
-                labelText: 'Precio entero (ARS)',
+        child: AdminFormLayout(
+          groups: [
+            [
+              TextFormField(
+                controller: _name,
+                decoration: const InputDecoration(labelText: 'Nombre'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Campo obligatorio'
+                    : null,
               ),
-              keyboardType: TextInputType.number,
-              validator: (value) =>
-                  int.tryParse(value ?? '') == null || int.parse(value!) < 0
-                  ? 'Ingresá un entero no negativo'
-                  : null,
-            ),
+              TextFormField(
+                controller: _description,
+                decoration: const InputDecoration(labelText: 'Descripción'),
+                maxLength: 255,
+              ),
+              TextFormField(
+                controller: _price,
+                decoration: const InputDecoration(
+                  labelText: 'Precio entero (ARS)',
+                ),
+                keyboardType: TextInputType.number,
+                validator: (value) =>
+                    int.tryParse(value ?? '') == null || int.parse(value!) < 0
+                    ? 'Ingresá un entero no negativo'
+                    : null,
+              ),
+            ],
           ],
         ),
       ),

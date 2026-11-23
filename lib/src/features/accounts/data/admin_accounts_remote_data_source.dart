@@ -38,4 +38,7 @@ class AdminAccountsRemoteDataSource {
       (await _api.getList('/admin/categories'))
           .map(AdminAccountCategory.fromJson)
           .toList(growable: false);
+
+  Future<Map<String, Object?>> user(String id) =>
+      _api.getData('/admin/users/$id');
 }

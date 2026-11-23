@@ -1,4 +1,4 @@
-# Data model: lista administrativa de cuentas
+# Data model: directorio conjunto de cuentas
 
 Este documento describe el DTO de lectura de `GET /admin/accounts`; no propone un modelo de persistencia nuevo.
 
@@ -32,6 +32,10 @@ Este documento describe el DTO de lectura de `GET /admin/accounts`; no propone u
 - Aplicar todos los filtros antes de calcular `total` y recortar página. Orden total estable por `createdAt DESC`, `id ASC`.
 - Respuesta: `{data: AccountListItem[], total: integer, page: integer, limit: integer}`.
 
+## Edición desde la pantalla conjunta
+
+`AccountListItem` continúa siendo un DTO de lista de solo lectura. La edición no agrega campos de escritura a este DTO: el cliente obtiene detalle por `GET /admin/users/:userId` o `GET /admin/providers/:providerProfileId` y usa las rutas `PATCH` correspondientes, con las allowlists definidas por el API. El estado de cuenta se cambia por separado con `PATCH /admin/users/:userId/account-status`. Los IDs de ruta son `User.id` para usuarios/estado de cuenta y `ProviderProfile.id` para detalle/edición de prestadores.
+
 ## Exclusiones
 
-El DTO no devuelve DNI, contraseñas, hashes, refresh/access tokens, geometrías/coordenadas, ni campos de escritura. La pantalla y endpoint no crean, editan, activan/desactivan ni moderan portafolio. Sin tablas, columnas o migraciones nuevas.
+El DTO de lista no devuelve DNI, contraseñas, hashes, refresh/access tokens, geometrías/coordenadas ni campos de escritura. La pantalla no crea ni borra cuentas/perfiles, no cambia roles, no decide la verificación de prestadores ni modera portafolio. No se requieren tablas, columnas o migraciones nuevas.

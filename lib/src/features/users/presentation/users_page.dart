@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../app/layout/admin_page_header.dart';
 import '../../../app/layout/admin_filter_panel.dart';
 import '../../../app/layout/admin_data_table.dart';
+import '../../../app/layout/admin_form_layout.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_controller.dart';
 import '../data/users_remote_data_source.dart';
@@ -304,12 +305,9 @@ class _UsersPageState extends State<UsersPage> {
 
   Future<void> _edit(AdminUser user) async {
     try {
-      final localities = await _repository.localities();
-      if (!mounted) return;
       final changes = await showDialog<Map<String, Object?>>(
         context: context,
-        builder: (context) =>
-            _UserEditDialog(user: user, localities: localities),
+        builder: (context) => _UserEditDialog(user: user),
       );
       if (changes == null || !mounted) return;
       await _repository.update(
@@ -386,9 +384,8 @@ class _UsersPageState extends State<UsersPage> {
 }
 
 class _UserEditDialog extends StatefulWidget {
-  const _UserEditDialog({required this.user, required this.localities});
+  const _UserEditDialog({required this.user});
   final AdminUser user;
-  final List<AdminLocality> localities;
   @override
   State<_UserEditDialog> createState() => _UserEditDialogState();
 }
@@ -404,14 +401,6 @@ class _UserEditDialogState extends State<_UserEditDialog> {
   late final TextEditingController _phone = TextEditingController(
     text: widget.user.phone,
   );
-  String? _localityId;
-
-  @override
-  void initState() {
-    super.initState();
-    _localityId = widget.user.locality?.id;
-  }
-
   @override
   void dispose() {
     _firstName.dispose();
@@ -428,48 +417,25 @@ class _UserEditDialogState extends State<_UserEditDialog> {
       child: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _firstName,
-                decoration: const InputDecoration(labelText: 'Nombre'),
-                validator: _required,
-              ),
-              TextFormField(
-                controller: _lastName,
-                decoration: const InputDecoration(labelText: 'Apellido'),
-                validator: _required,
-              ),
-              TextFormField(
-                controller: _phone,
-                decoration: const InputDecoration(labelText: 'Teléfono'),
-                validator: _required,
-              ),
-              DropdownButtonFormField<String?>(
-                initialValue: _localityId,
-                decoration: const InputDecoration(labelText: 'Localidad'),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('Sin localidad'),
-                  ),
-                  if (widget.user.locality != null &&
-                      !widget.localities.any(
-                        (locality) => locality.id == widget.user.locality!.id,
-                      ))
-                    DropdownMenuItem<String?>(
-                      value: widget.user.locality!.id,
-                      child: Text(widget.user.locality!.name),
-                    ),
-                  for (final locality in widget.localities)
-                    DropdownMenuItem<String?>(
-                      value: locality.id,
-                      child: Text(locality.name),
-                    ),
-                ],
-                onChanged: (value) => setState(() => _localityId = value),
-              ),
+          child: AdminFormLayout(
+            groups: [
+              [
+                TextFormField(
+                  controller: _firstName,
+                  decoration: const InputDecoration(labelText: 'Nombre'),
+                  validator: _required,
+                ),
+                TextFormField(
+                  controller: _lastName,
+                  decoration: const InputDecoration(labelText: 'Apellido'),
+                  validator: _required,
+                ),
+                TextFormField(
+                  controller: _phone,
+                  decoration: const InputDecoration(labelText: 'Teléfono'),
+                  validator: _required,
+                ),
+              ],
             ],
           ),
         ),
@@ -493,7 +459,6 @@ class _UserEditDialogState extends State<_UserEditDialog> {
       'firstName': _firstName.text.trim(),
       'lastName': _lastName.text.trim(),
       'phone': _phone.text.trim(),
-      'localityId': _localityId,
     });
   }
 }
