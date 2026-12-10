@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/admin_theme.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_data_table.dart';
-import '../../../app/layout/admin_filter_panel.dart';
 import '../../../app/layout/admin_form_layout.dart';
-import '../../../app/layout/admin_page_header.dart';
+import '../../../app/layout/admin_list_workspace.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/utils/command_id.dart';
@@ -102,20 +104,12 @@ class _AccountsPageState extends State<AccountsPage> {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 16 : 32),
+    padding: AdminTheme.pagePadding(context),
     children: [
-      const AdminPageHeader(
-        section: 'Personas',
-        title: 'Usuarios y prestadores',
-        description: 'Consulta las cuentas registradas en TooApp desde una lista unificada.',
-        icon: Icons.people_outline,
-      ),
-      const SizedBox(height: 24),
-      AdminFilterPanel(
-        title: 'Buscar y filtrar cuentas',
-        description:
-            'Los filtros se aplican a usuarios y prestadores en conjunto.',
-        child: Column(
+      AdminListWorkspace(
+        title: 'Cuentas',
+        onRefresh: _refresh,
+        filters: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
@@ -144,13 +138,20 @@ class _AccountsPageState extends State<AccountsPage> {
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                _dropdown(
-                  'Todos los tipos',
-                  _type,
-                  const [('CLIENT', 'Usuarios'), ('PROVIDER', 'Prestadores')],
-                  (value) {
-                    _type = value;
-                    if (value == 'CLIENT') {
+                SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 'ALL', label: Text('Todos')),
+                    ButtonSegment(value: 'CLIENT', label: Text('Usuarios')),
+                    ButtonSegment(
+                      value: 'PROVIDER',
+                      label: Text('Prestadores'),
+                    ),
+                  ],
+                  selected: {_type ?? 'ALL'},
+                  onSelectionChanged: (selection) {
+                    _type = selection.first == 'ALL' ? null : selection.first;
+                    if (_type == 'CLIENT') {
                       _categoryId = null;
                       _available = null;
                     }
@@ -158,7 +159,7 @@ class _AccountsPageState extends State<AccountsPage> {
                   },
                 ),
                 _dropdown(
-                  'Todos los estados',
+                  'Estado',
                   _active,
                   const [('true', 'Activos'), ('false', 'Desactivados')],
                   (value) {
@@ -169,7 +170,7 @@ class _AccountsPageState extends State<AccountsPage> {
                 FutureBuilder<List<AdminAccountLocality>>(
                   future: _localities,
                   builder: (context, snapshot) => _dropdown(
-                    'Todas las localidades',
+                    'Localidad',
                     _localityId,
                     (snapshot.data ?? const [])
                         .map((item) => (item.id, item.name))
@@ -197,7 +198,7 @@ class _AccountsPageState extends State<AccountsPage> {
                   ),
                 if (_type != 'CLIENT')
                   _dropdown(
-                    'Toda disponibilidad',
+                    'Disponibilidad',
                     _available,
                     const [
                       ('true', 'Disponibles'),
@@ -208,11 +209,6 @@ class _AccountsPageState extends State<AccountsPage> {
                       _filtersChanged();
                     },
                   ),
-                IconButton.filledTonal(
-                  tooltip: 'Actualizar cuentas',
-                  onPressed: _refresh,
-                  icon: const Icon(Icons.refresh),
-                ),
                 if (_hasFilters)
                   TextButton.icon(
                     onPressed: _clearFilters,
@@ -223,167 +219,118 @@ class _AccountsPageState extends State<AccountsPage> {
             ),
           ],
         ),
-      ),
-      const SizedBox(height: 24),
-      Text(
-        'Cuentas registradas',
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      const SizedBox(height: 12),
-      FutureBuilder<AdminAccountPage>(
-        future: _accounts,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(40),
-                child: CircularProgressIndicator(),
-              ),
-            );
-          }
-          if (snapshot.hasError) {
-            if (snapshot.error is ApiFailure &&
-                (snapshot.error! as ApiFailure).isUnauthorized) {
-              WidgetsBinding.instance.addPostFrameCallback(
-                (_) => context.read<AdminSession>().expire(),
+        child: FutureBuilder<AdminAccountPage>(
+          future: _accounts,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(40),
+                  child: CircularProgressIndicator(),
+                ),
               );
             }
-            return _Message(
-              message: snapshot.error is ApiFailure
-                  ? (snapshot.error! as ApiFailure).message
-                  : 'No se pudieron cargar las cuentas.',
-              onRetry: _refresh,
-            );
-          }
-          final data = snapshot.data!;
-          if (data.items.isEmpty) {
-            return const _Message(
-              message: 'No hay cuentas que coincidan con estos filtros.',
-            );
-          }
-          return Column(
-            children: [
-              AdminDataTable(
-                columns: const [
-                  DataColumn(label: Text('Cuenta')),
-                  DataColumn(label: Text('Correo')),
-                  DataColumn(label: Text('Tipo')),
-                  DataColumn(label: Text('Estado')),
-                  DataColumn(label: Text('Localidad / rubro')),
-                  DataColumn(label: Text('Disponibilidad')),
-                  DataColumn(label: Text('Registro')),
-                  DataColumn(label: Text('Acciones')),
-                ],
-                rows: [
-                  for (final item in data.items)
-                    DataRow(
-                      onSelectChanged: (_) => _details(item),
-                      cells: [
-                        DataCell(Text(item.fullName)),
-                        DataCell(Text(item.email ?? 'Sin correo')),
-                        DataCell(
-                          Text(
-                            item.type == AdminAccountType.client
-                                ? 'Cliente'
-                                : 'Prestador',
+            if (snapshot.hasError) {
+              if (snapshot.error is ApiFailure &&
+                  (snapshot.error! as ApiFailure).isUnauthorized) {
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => context.read<AdminSession>().expire(),
+                );
+              }
+              return _Message(
+                message: snapshot.error is ApiFailure
+                    ? (snapshot.error! as ApiFailure).message
+                    : 'No se pudieron cargar las cuentas.',
+                onRetry: _refresh,
+              );
+            }
+            final data = snapshot.data!;
+            if (data.items.isEmpty) {
+              return const _Message(
+                message: 'No hay cuentas que coincidan con estos filtros.',
+              );
+            }
+            return Column(
+              children: [
+                AdminDataTable(
+                  columns: const [
+                    DataColumn(label: Text('Cuenta')),
+                    DataColumn(label: Text('Correo')),
+                    DataColumn(label: Text('Tipo')),
+                    DataColumn(label: Text('Estado')),
+                    DataColumn(label: Text('Acciones')),
+                  ],
+                  compactRowBuilder: (context, index, _) => _AccountSummaryCard(
+                    account: data.items[index],
+                    onOpen: () => _details(data.items[index]),
+                    onEdit: () => _edit(data.items[index]),
+                    onToggleStatus: () => _toggleStatus(data.items[index]),
+                  ),
+                  rows: [
+                    for (final item in data.items)
+                      DataRow(
+                        onSelectChanged: (_) => _details(item),
+                        cells: [
+                          DataCell(Text(item.fullName)),
+                          DataCell(Text(item.email ?? 'Sin correo')),
+                          DataCell(
+                            Text(
+                              item.type == AdminAccountType.client
+                                  ? 'Cliente'
+                                  : 'Prestador',
+                            ),
                           ),
-                        ),
-                        DataCell(
-                          AdminStatusBadge(
-                            label: item.isAccountActive
-                                ? 'Activa'
-                                : 'Desactivada',
-                            positive: item.isAccountActive,
+                          DataCell(
+                            AdminStatusBadge(
+                              label: item.isAccountActive
+                                  ? 'Activa'
+                                  : 'Desactivada',
+                              positive: item.isAccountActive,
+                            ),
                           ),
-                        ),
-                        DataCell(
-                          Text(
-                            item.type == AdminAccountType.provider
-                                ? (item.primaryCategoryName ?? 'Sin rubro')
-                                : (item.locality?.name ?? 'Sin localidad'),
+                          DataCell(
+                            _AccountActions(
+                              account: item,
+                              onOpen: () => _details(item),
+                              onEdit: () => _edit(item),
+                              onToggleStatus: () => _toggleStatus(item),
+                            ),
                           ),
-                        ),
-                        DataCell(
-                          Text(
-                            item.type == AdminAccountType.provider
-                                ? (item.isAvailable == true
-                                      ? 'Disponible'
-                                      : 'No disponible')
-                                : '—',
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            item.createdAt == null
-                                ? '—'
-                                : MaterialLocalizations.of(
-                                    context,
-                                  ).formatShortDate(item.createdAt!.toLocal()),
-                          ),
-                        ),
-                        DataCell(
-                          PopupMenuButton<String>(
-                            tooltip: item.type == AdminAccountType.client
-                                ? 'Acciones de usuario'
-                                : 'Acciones de prestador',
-                            onSelected: (action) {
-                              if (action == 'edit') _edit(item);
-                              if (action == 'status') _toggleStatus(item);
-                            },
-                            itemBuilder: (context) => [
-                              PopupMenuItem(
-                                value: 'edit',
-                                child: Text(
-                                  item.type == AdminAccountType.client
-                                      ? 'Editar usuario'
-                                      : 'Editar ficha',
-                                ),
-                              ),
-                              PopupMenuItem(
-                                value: 'status',
-                                child: Text(
-                                  item.isAccountActive
-                                      ? 'Desactivar cuenta'
-                                      : 'Reactivar cuenta',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      tooltip: 'Página anterior',
+                      onPressed: _page <= 1
+                          ? null
+                          : () => setState(() {
+                              _page--;
+                              _accounts = _load();
+                            }),
+                      icon: const Icon(Icons.chevron_left),
                     ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    tooltip: 'Página anterior',
-                    onPressed: _page <= 1
-                        ? null
-                        : () => setState(() {
-                            _page--;
-                            _accounts = _load();
-                          }),
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                  Text('Página $_page · ${data.total} cuentas'),
-                  IconButton(
-                    tooltip: 'Página siguiente',
-                    onPressed: _page >= data.totalPages
-                        ? null
-                        : () => setState(() {
-                            _page++;
-                            _accounts = _load();
-                          }),
-                    icon: const Icon(Icons.chevron_right),
-                  ),
-                ],
-              ),
-            ],
-          );
-        },
+                    Text('Página $_page · ${data.total} cuentas'),
+                    IconButton(
+                      tooltip: 'Página siguiente',
+                      onPressed: _page >= data.totalPages
+                          ? null
+                          : () => setState(() {
+                              _page++;
+                              _accounts = _load();
+                            }),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
       ),
     ],
   );
@@ -545,7 +492,7 @@ class _AccountsPageState extends State<AccountsPage> {
     String? value,
     List<(String, String)> options,
     ValueChanged<String?> onChanged,
-  ) => DropdownButton<String?>(
+  ) => AdminFilterSelect<String>(
     value: value,
     hint: Text(label),
     items: [
@@ -554,6 +501,126 @@ class _AccountsPageState extends State<AccountsPage> {
         DropdownMenuItem<String?>(value: option.$1, child: Text(option.$2)),
     ],
     onChanged: onChanged,
+  );
+}
+
+class _AccountSummaryCard extends StatelessWidget {
+  const _AccountSummaryCard({
+    required this.account,
+    required this.onOpen,
+    required this.onEdit,
+    required this.onToggleStatus,
+  });
+
+  final AdminAccount account;
+  final VoidCallback onOpen;
+  final VoidCallback onEdit;
+  final VoidCallback onToggleStatus;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    child: InkWell(
+      onTap: onOpen,
+      borderRadius: BorderRadius.circular(AdminTheme.cornerCard),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    account.fullName,
+                    style: Theme.of(context).textTheme.titleMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                AdminStatusBadge(
+                  label: account.isAccountActive ? 'Activa' : 'Desactivada',
+                  positive: account.isAccountActive,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              account.email ?? 'Sin correo',
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AdminTheme.textMuted),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              account.type == AdminAccountType.client ? 'Usuario' : 'Prestador',
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: AdminTheme.brand),
+            ),
+            const SizedBox(height: 8),
+            _AccountActions(
+              account: account,
+              onOpen: onOpen,
+              onEdit: onEdit,
+              onToggleStatus: onToggleStatus,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _AccountActions extends StatelessWidget {
+  const _AccountActions({
+    required this.account,
+    required this.onOpen,
+    required this.onEdit,
+    required this.onToggleStatus,
+  });
+
+  final AdminAccount account;
+  final VoidCallback onOpen;
+  final VoidCallback onEdit;
+  final VoidCallback onToggleStatus;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 4,
+    runSpacing: 4,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      TextButton.icon(
+        onPressed: onOpen,
+        icon: const Icon(Icons.arrow_forward, size: 18),
+        label: const Text('Ver ficha'),
+      ),
+      IconButton.outlined(
+        tooltip: 'Editar',
+        onPressed: onEdit,
+        icon: const Icon(Icons.edit_outlined, size: 18),
+      ),
+      PopupMenuButton<String>(
+        tooltip: account.type == AdminAccountType.client
+            ? 'Más acciones de usuario'
+            : 'Más acciones de prestador',
+        onSelected: (action) {
+          if (action == 'status') onToggleStatus();
+        },
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: 'status',
+            child: Text(
+              account.isAccountActive
+                  ? 'Desactivar cuenta'
+                  : 'Reactivar cuenta',
+            ),
+          ),
+        ],
+      ),
+    ],
   );
 }
 

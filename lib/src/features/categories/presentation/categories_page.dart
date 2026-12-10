@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
+
 import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_page_header.dart';
+import '../../../app/layout/admin_list_workspace.dart';
 import '../../../app/layout/admin_form_layout.dart';
 import '../../../app/layout/admin_filter_panel.dart';
 import '../../../app/layout/admin_data_table.dart';
@@ -93,8 +96,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
         SnackBar(
           content: Text(
             category == null
-                ? 'Categoría creada en estado pendiente.'
-                : 'Categoría actualizada.',
+                ? 'CategorÃ­a creada en estado pendiente.'
+                : 'CategorÃ­a actualizada.',
           ),
         ),
       );
@@ -116,9 +119,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
-          '${action[0].toUpperCase()}${action.substring(1)} categoría',
+          '${action[0].toUpperCase()}${action.substring(1)} categorÃ­a',
         ),
-        content: Text('¿Confirmás $action «${category.name}»?'),
+        content: Text('Â¿ConfirmÃ¡s $action Â«${category.name}Â»?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -154,25 +157,25 @@ class _CategoriesPageState extends State<CategoriesPage> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 16 : 32),
+  Widget build(BuildContext context) => AdminListPage(
+    title: 'Catálogo de categorías',
     children: [
       AdminPageHeader(
-        section: 'Gestión',
-        title: 'Categorías',
-        description: 'Organiza y revisa el catálogo de categorías.',
+        section: 'GestiÃ³n',
+        title: 'CategorÃ­as',
+        description: 'Organiza y revisa el catÃ¡logo de categorÃ­as.',
         icon: Icons.category_outlined,
         trailing: FilledButton.icon(
           onPressed: () => _editDialog(),
           icon: const Icon(Icons.add),
-          label: const Text('Nueva categoría'),
+          label: const Text('Nueva categorÃ­a'),
         ),
       ),
       const SizedBox(height: 24),
       AdminFilterPanel(
-        title: 'Buscar y filtrar categorías',
+        title: 'Buscar y filtrar categorÃ­as',
         description:
-            'Ajusta los resultados por nombre, aprobación y actividad.',
+            'Ajusta los resultados por nombre, aprobaciÃ³n y actividad.',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -181,19 +184,17 @@ class _CategoriesPageState extends State<CategoriesPage> {
               runSpacing: 12,
               children: [
                 SizedBox(
-                  width: MediaQuery.sizeOf(context).width < 600
-                      ? MediaQuery.sizeOf(context).width - 32
-                      : 320,
+                  width: 320,
                   child: TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
-                      labelText: 'Buscar categoría',
-                      hintText: 'Nombre de la categoría',
+                      labelText: 'Buscar categorÃ­a',
+                      hintText: 'Nombre de la categorÃ­a',
                       prefixIcon: const Icon(Icons.search),
                       suffixIcon: _searchController.text.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: 'Limpiar búsqueda',
+                              tooltip: 'Limpiar bÃºsqueda',
                               onPressed: () {
                                 _searchController.clear();
                                 _page = 1;
@@ -210,14 +211,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
                     },
                   ),
                 ),
-                DropdownButton<String?>(
+                AdminFilterSelect<String>(
                   value: _status,
-                  hint: const Text('Todos los estados'),
+                  hint: const Text('Estado'),
                   items: const [
-                    DropdownMenuItem(
-                      value: null,
-                      child: Text('Todos los estados'),
-                    ),
+                    DropdownMenuItem(value: null, child: Text('Estado')),
                     DropdownMenuItem(
                       value: 'PENDING',
                       child: Text('Pendiente'),
@@ -237,7 +235,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                     _categories = _load();
                   }),
                 ),
-                DropdownButton<String?>(
+                AdminFilterSelect<String>(
                   value: _active,
                   hint: const Text('Toda actividad'),
                   items: const [
@@ -255,7 +253,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   }),
                 ),
                 IconButton.filledTonal(
-                  tooltip: 'Actualizar categorías',
+                  tooltip: 'Actualizar categorÃ­as',
                   onPressed: _refresh,
                   icon: const Icon(Icons.refresh),
                 ),
@@ -279,7 +277,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         ),
       ),
       const SizedBox(height: 20),
-      Text('Catálogo', style: Theme.of(context).textTheme.titleLarge),
+      Text('CatÃ¡logo', style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 12),
       FutureBuilder<_CategoryView>(
         future: _categories,
@@ -302,7 +300,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
             return _CategoryMessage(
               message: snapshot.error is ApiFailure
                   ? (snapshot.error! as ApiFailure).message
-                  : 'No se pudieron cargar las categorías.',
+                  : 'No se pudieron cargar las categorÃ­as.',
               onRetry: _refresh,
             );
           }
@@ -311,7 +309,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
           final categories = categoryPage?.items ?? const <AdminCategory>[];
           if (categories.isEmpty) {
             return const _CategoryMessage(
-              message: 'No hay categorías que coincidan con estos filtros.',
+              message: 'No hay categorÃ­as que coincidan con estos filtros.',
             );
           }
           final pending = view?.pending ?? const <AdminCategory>[];
@@ -331,7 +329,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 ),
               AdminDataTable(
                 columns: const [
-                  DataColumn(label: Text('Categoría')),
+                  DataColumn(label: Text('CategorÃ­a')),
                   DataColumn(label: Text('Estado')),
                   DataColumn(label: Text('Actividad')),
                   DataColumn(label: Text('Prestadores')),
@@ -351,12 +349,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
                         ),
                         DataCell(
                           Text(
-                            '${category.primaryCount} principales · ${category.secondaryCount} secundarias',
+                            '${category.primaryCount} principales Â· ${category.secondaryCount} secundarias',
                           ),
                         ),
                         DataCell(
                           PopupMenuButton<String>(
-                            tooltip: 'Acciones de categoría',
+                            tooltip: 'Acciones de categorÃ­a',
                             onSelected: (action) {
                               if (action == 'edit') {
                                 _editDialog(category);
@@ -387,7 +385,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton(
-                    tooltip: 'Página anterior',
+                    tooltip: 'PÃ¡gina anterior',
                     onPressed: _page <= 1
                         ? null
                         : () => setState(() {
@@ -396,9 +394,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
                           }),
                     icon: const Icon(Icons.chevron_left),
                   ),
-                  Text('Página $_page'),
+                  Text('PÃ¡gina $_page'),
                   IconButton(
-                    tooltip: 'Página siguiente',
+                    tooltip: 'PÃ¡gina siguiente',
                     onPressed: _page >= (categoryPage?.totalPages ?? 0)
                         ? null
                         : () => setState(() {
@@ -444,7 +442,7 @@ class _UnifyCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Unificar categoría pendiente',
+            'Unificar categorÃ­a pendiente',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
@@ -454,7 +452,7 @@ class _UnifyCard extends StatelessWidget {
             children: [
               DropdownButton<String>(
                 value: source,
-                hint: const Text('Categoría de origen'),
+                hint: const Text('CategorÃ­a de origen'),
                 items: [
                   for (final item in pending)
                     DropdownMenuItem(value: item.id, child: Text(item.name)),
@@ -463,7 +461,7 @@ class _UnifyCard extends StatelessWidget {
               ),
               DropdownButton<String>(
                 value: target,
-                hint: const Text('Categoría aprobada destino'),
+                hint: const Text('CategorÃ­a aprobada destino'),
                 items: [
                   for (final item in approved)
                     DropdownMenuItem(value: item.id, child: Text(item.name)),
@@ -489,9 +487,9 @@ class _UnifyCard extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirmar unificación'),
+        title: const Text('Confirmar unificaciÃ³n'),
         content: Text(
-          'Se reasignarán las referencias de «${from.name}» a «${to.name}». La categoría de origen dejará de estar disponible. ¿Continuar?',
+          'Se reasignarÃ¡n las referencias de Â«${from.name}Â» a Â«${to.name}Â». La categorÃ­a de origen dejarÃ¡ de estar disponible. Â¿Continuar?',
         ),
         actions: [
           TextButton(
@@ -515,7 +513,7 @@ class _UnifyCard extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Unificación confirmada. ${result['updatedProvidersCount'] ?? 0} prestadores afectados.',
+            'UnificaciÃ³n confirmada. ${result['updatedProvidersCount'] ?? 0} prestadores afectados.',
           ),
         ),
       );
@@ -592,7 +590,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
     title: Text(
-      widget.category == null ? 'Nueva categoría' : 'Editar categoría',
+      widget.category == null ? 'Nueva categorÃ­a' : 'Editar categorÃ­a',
     ),
     content: SizedBox(
       width: 420,
@@ -607,19 +605,19 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
                 maxLength: 100,
                 decoration: const InputDecoration(labelText: 'Nombre'),
                 validator: (value) => value == null || value.trim().length < 2
-                    ? 'Ingresá al menos 2 caracteres'
+                    ? 'IngresÃ¡ al menos 2 caracteres'
                     : null,
               ),
               TextFormField(
                 controller: _icon,
                 decoration: const InputDecoration(
-                  labelText: 'URL del ícono (opcional)',
+                  labelText: 'URL del Ã­cono (opcional)',
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) return null;
                   return Uri.tryParse(value)?.hasAbsolutePath == true
                       ? null
-                      : 'Ingresá una URL válida';
+                      : 'IngresÃ¡ una URL vÃ¡lida';
                 },
               ),
             ],

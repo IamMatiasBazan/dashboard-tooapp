@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
+
 import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_page_header.dart';
+import '../../../app/layout/admin_list_workspace.dart';
 import '../../../app/layout/admin_filter_panel.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/network/api_client.dart';
@@ -47,8 +50,8 @@ class _ReportsPageState extends State<ReportsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 16 : 32),
+  Widget build(BuildContext context) => AdminListPage(
+    title: 'Bandeja de reportes',
     children: [
       const AdminPageHeader(
         section: 'Operaciones',
@@ -67,7 +70,7 @@ class _ReportsPageState extends State<ReportsPage> {
               spacing: 12,
               runSpacing: 12,
               children: [
-                DropdownButton<String?>(
+                AdminFilterSelect<String>(
                   value: _type,
                   hint: const Text('Todos los tipos'),
                   items: const [
@@ -91,14 +94,11 @@ class _ReportsPageState extends State<ReportsPage> {
                     _reports = _load();
                   }),
                 ),
-                DropdownButton<String?>(
+                AdminFilterSelect<String>(
                   value: _resolved,
-                  hint: const Text('Todos los estados'),
+                  hint: const Text('Estado'),
                   items: const [
-                    DropdownMenuItem(
-                      value: null,
-                      child: Text('Todos los estados'),
-                    ),
+                    DropdownMenuItem(value: null, child: Text('Estado')),
                     DropdownMenuItem(value: 'false', child: Text('Pendientes')),
                     DropdownMenuItem(value: 'true', child: Text('Resueltos')),
                   ],

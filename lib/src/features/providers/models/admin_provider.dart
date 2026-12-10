@@ -119,7 +119,9 @@ class AdminProvider {
       membershipTierName: rawTier is Map<String, Object?>
           ? rawTier['name'] as String?
           : null,
-      trialStartedAt: DateTime.tryParse(json['trialStartedAt'] as String? ?? ''),
+      trialStartedAt: DateTime.tryParse(
+        json['trialStartedAt'] as String? ?? '',
+      ),
       trialEndsAt: DateTime.tryParse(json['trialEndsAt'] as String? ?? ''),
       paidUntil: DateTime.tryParse(json['paidUntil'] as String? ?? ''),
     );

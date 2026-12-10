@@ -6,17 +6,33 @@ class CategoriesRemoteDataSource {
   final ApiClient _api;
 
   Future<CategoryPage> list(CategoryFilters filters) async {
-    final rawItems = await _api.getList('/admin/categories', query: filters.toQuery());
-    var categories = rawItems.map(AdminCategory.fromJson).toList(growable: false);
-    if (filters.status != null) categories = categories.where((item) => item.status == filters.status).toList(growable: false);
-    if (filters.active != null) categories = categories.where((item) => item.isActive == filters.active).toList(growable: false);
+    final rawItems = await _api.getList(
+      '/admin/categories',
+      query: filters.toQuery(),
+    );
+    var categories = rawItems
+        .map(AdminCategory.fromJson)
+        .toList(growable: false);
+    if (filters.status != null)
+      categories = categories
+          .where((item) => item.status == filters.status)
+          .toList(growable: false);
+    if (filters.active != null)
+      categories = categories
+          .where((item) => item.isActive == filters.active)
+          .toList(growable: false);
     if (filters.search?.trim().isNotEmpty == true) {
       final query = filters.search!.trim().toLowerCase();
-      categories = categories.where((item) => item.name.toLowerCase().contains(query)).toList(growable: false);
+      categories = categories
+          .where((item) => item.name.toLowerCase().contains(query))
+          .toList(growable: false);
     }
     final total = categories.length;
     final start = (filters.page - 1) * filters.limit;
-    final pageItems = categories.skip(start).take(filters.limit).toList(growable: false);
+    final pageItems = categories
+        .skip(start)
+        .take(filters.limit)
+        .toList(growable: false);
     return CategoryPage(
       items: pageItems,
       page: filters.page,

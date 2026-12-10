@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+
 import 'package:provider/provider.dart';
 import 'package:web/web.dart' as web;
 
 import '../../../app/layout/admin_data_table.dart';
 import '../../../app/layout/admin_page_header.dart';
+import '../../../app/layout/admin_list_workspace.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_controller.dart';
 import '../data/provider_reviews_repository.dart';
@@ -40,20 +42,20 @@ class _ProviderReviewsPageState extends State<ProviderReviewsPage> {
         content: Text(
           error is ApiFailure
               ? error.message
-              : 'No se pudo completar la operación.',
+              : 'No se pudo completar la operaciÃ³n.',
         ),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 16 : 32),
+  Widget build(BuildContext context) => AdminListPage(
+    title: 'Solicitudes de revisión',
     children: [
       AdminPageHeader(
         section: 'Personas',
-        title: 'Revisión de prestadores',
-        description: 'Verificá identidad y perfil antes de habilitar el primer período de prueba.',
+        title: 'RevisiÃ³n de prestadores',
+        description: 'VerificÃ¡ identidad y perfil antes de habilitar el primer perÃ­odo de prueba.',
         icon: Icons.fact_check_outlined,
         trailing: OutlinedButton.icon(
           onPressed: _refresh,
@@ -86,7 +88,7 @@ class _ProviderReviewsPageState extends State<ProviderReviewsPage> {
               AdminDataTable(
                 columns: const [
                   DataColumn(label: Text('Prestador')),
-                  DataColumn(label: Text('Categoría')),
+                  DataColumn(label: Text('CategorÃ­a')),
                   DataColumn(label: Text('Enviado')),
                   DataColumn(label: Text('Estado')),
                   DataColumn(label: Text('')),
@@ -116,7 +118,7 @@ class _ProviderReviewsPageState extends State<ProviderReviewsPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Text('Página $_page · ${page.total} solicitudes'),
+                  Text('PÃ¡gina $_page Â· ${page.total} solicitudes'),
                   IconButton(
                     onPressed: _page > 1
                         ? () => setState(() {
@@ -203,7 +205,7 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(
-        title: Text('Revisión: ${widget.item.name}'),
+        title: Text('RevisiÃ³n: ${widget.item.name}'),
         content: SizedBox(
           width: 620,
           child: SingleChildScrollView(
@@ -232,26 +234,26 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
                 ),
                 _line('DNI', identity.dni),
                 _line('Email', identity.email),
-                _line('Teléfono', identity.phone),
+                _line('TelÃ©fono', identity.phone),
                 _line(
                   'Domicilio declarado',
                   '${identity.documentAddress ?? ''}, ${identity.documentLocality ?? ''}',
                 ),
                 _section('Perfil profesional'),
-                _line('Categoría', widget.item.category),
-                _line('Descripción', profile.bio),
+                _line('CategorÃ­a', widget.item.category),
+                _line('DescripciÃ³n', profile.bio),
                 _line(
                   'Experiencia',
                   profile.experienceYears == null
                       ? null
-                      : '${profile.experienceYears} años',
+                      : '${profile.experienceYears} aÃ±os',
                 ),
-                _line('Matrícula', profile.matriculaNumber),
+                _line('MatrÃ­cula', profile.matriculaNumber),
                 if (profile.isMatriculado) ...[
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _showLicense,
                     icon: const Icon(Icons.description_outlined),
-                    label: const Text('Consultar documento de matrícula'),
+                    label: const Text('Consultar documento de matrÃ­cula'),
                   ),
                   if (_licenseUrl != null)
                     TextButton(
@@ -269,10 +271,10 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
                     widget.detail.missingFields.join(', '),
                   ),
                 if (_history.isNotEmpty) ...[
-                  _section('Historial de revisión'),
+                  _section('Historial de revisiÃ³n'),
                   for (final entry in _history)
                     _line(
-                      '${entry.action} · ${_date(entry.createdAt)}',
+                      '${entry.action} Â· ${_date(entry.createdAt)}',
                       entry.reason,
                     ),
                 ],
@@ -324,7 +326,7 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
       if (url == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('No hay documento de matrícula cargado.'),
+            content: Text('No hay documento de matrÃ­cula cargado.'),
           ),
         );
       } else {
@@ -363,8 +365,8 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
           title: Text(approve ? 'Aprobar prestador' : 'Solicitar correcciones'),
           content: Text(
             approve
-                ? 'La aprobación iniciará el trial del prestador.'
-                : 'Se enviará el motivo indicado al prestador.',
+                ? 'La aprobaciÃ³n iniciarÃ¡ el trial del prestador.'
+                : 'Se enviarÃ¡ el motivo indicado al prestador.',
           ),
           actions: [
             TextButton(
@@ -422,14 +424,14 @@ Widget _line(String label, Object? value) => Padding(
       ),
       Expanded(
         child: Text(
-          value?.toString().isNotEmpty == true ? value.toString() : '—',
+          value?.toString().isNotEmpty == true ? value.toString() : 'â€”',
         ),
       ),
     ],
   ),
 );
 String _date(DateTime? value) => value == null
-    ? '—'
+    ? 'â€”'
     : '${value.toLocal().day.toString().padLeft(2, '0')}/${value.toLocal().month.toString().padLeft(2, '0')}/${value.toLocal().year}';
 
 class _EmptyCard extends StatelessWidget {
@@ -446,7 +448,7 @@ class _EmptyCard extends StatelessWidget {
           Text(
             total == 0
                 ? 'No hay solicitudes pendientes.'
-                : 'No hay solicitudes pendientes en esta página.',
+                : 'No hay solicitudes pendientes en esta pÃ¡gina.',
           ),
         ],
       ),

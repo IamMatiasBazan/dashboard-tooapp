@@ -52,14 +52,8 @@ class _HomePageState extends State<HomePage> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final viewportWidth = MediaQuery.sizeOf(context).width;
-        final padding = viewportWidth < 768
-            ? 20.0
-            : viewportWidth < 1200
-            ? 24.0
-            : 32.0;
         return ListView(
-          padding: EdgeInsets.fromLTRB(padding, 28, padding, 36),
+          padding: AdminTheme.pagePadding(context),
           children: [
             _HomeHero(displayName: name),
             const SizedBox(height: 24),
@@ -178,114 +172,27 @@ class _HomeHero extends StatelessWidget {
   final String? displayName;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(22),
-    child: Stack(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(28),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                AdminTheme.brand,
-                Color.lerp(AdminTheme.brand, Colors.black, 0.18)!,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final greeting = displayName == null || displayName!.isEmpty
-                  ? 'Bienvenido a TooApp'
-                  : 'Hola, $displayName';
-              final copy = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'TÖÖ ADMIN  /  INICIO',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.78),
-                      letterSpacing: 1.2,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    greeting,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Atención operativa y actividad de la plataforma, en un solo lugar.',
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(color: Colors.white.withValues(alpha: 0.88)),
-                  ),
-                ],
-              );
-
-              if (constraints.maxWidth < 680) return copy;
-              return Row(
-                children: [
-                  Expanded(child: copy),
-                  const SizedBox(width: 24),
-                  const _HeroMark(),
-                ],
-              );
-            },
-          ),
-        ),
-        const Positioned(
-          right: -72,
-          top: -112,
-          child: _HeroOrb(size: 260, opacity: 0.08),
-        ),
-        const Positioned(
-          right: 160,
-          bottom: -104,
-          child: _HeroOrb(size: 190, opacity: 0.06),
-        ),
-      ],
-    ),
-  );
-}
-
-class _HeroMark extends StatelessWidget {
-  const _HeroMark();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 116,
-    height: 116,
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(32),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-    ),
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
     child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Image.asset('assets/branding/too-wordmark.png', fit: BoxFit.contain),
-    ),
-  );
-}
-
-class _HeroOrb extends StatelessWidget {
-  const _HeroOrb({required this.size, required this.opacity});
-
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: Colors.white.withValues(alpha: opacity),
+      padding: const EdgeInsets.all(AdminTheme.contentPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            displayName == null || displayName!.isEmpty
+                ? 'Bienvenido a TooApp'
+                : 'Hola, $displayName',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: AdminTheme.space8),
+          Text(
+            'Atención operativa y actividad de la plataforma.',
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AdminTheme.textMuted),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -518,7 +425,8 @@ class _MetricOverview extends StatelessWidget {
                 return Row(
                   children: [
                     for (var i = 0; i < metrics.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 72, child: VerticalDivider()),
+                      if (i > 0)
+                        const SizedBox(height: 72, child: VerticalDivider()),
                       Expanded(child: _MetricBlock(metric: metrics[i])),
                     ],
                   ],

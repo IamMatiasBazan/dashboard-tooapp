@@ -1,11 +1,7 @@
 class LifecycleSettings {
-  LifecycleSettings({
-    required this.trialDays,
-  });
+  LifecycleSettings({required this.trialDays});
   factory LifecycleSettings.fromJson(Map<String, Object?> json) =>
-      LifecycleSettings(
-        trialDays: json['trialDurationDays'] as int,
-      );
+      LifecycleSettings(trialDays: json['trialDurationDays'] as int);
   final int trialDays;
   Map<String, Object?> command(String id, String reason) => {
     'commandId': id,

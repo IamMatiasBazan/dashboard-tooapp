@@ -26,3 +26,7 @@ flutter:
     - assets/branding/too-wordmark.png
     - assets/coin-gold-too.png
     - assets/coin-silver-too.png
+  fonts:
+    - family: ReadexPro
+      fonts:
+        - asset: assets/fonts/ReadexPro.ttf

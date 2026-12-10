@@ -14,7 +14,12 @@ class MembershipCoin extends StatelessWidget {
       _ => null,
     };
     if (asset == null) return Icon(Icons.card_membership_outlined, size: size);
-    return Image.asset(asset, width: size, height: size, fit: BoxFit.contain,
-        semanticLabel: 'Membresía ${code?.toLowerCase()}');
+    return Image.asset(
+      asset,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      semanticLabel: 'Membresía ${code?.toLowerCase()}',
+    );
   }
 }

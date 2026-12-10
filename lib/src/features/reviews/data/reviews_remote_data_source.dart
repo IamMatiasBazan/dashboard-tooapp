@@ -7,7 +7,8 @@ class ReviewsRemoteDataSource {
 
   Future<AdminReviewPage> list(AdminReviewFilters filters) async {
     final response = await _api.dio.get<Object?>(
-      '/admin/reviews', queryParameters: filters.toQuery(),
+      '/admin/reviews',
+      queryParameters: filters.toQuery(),
     );
     final body = response.data;
     if (body is! Map<String, Object?> || body['data'] is! List<Object?>) {

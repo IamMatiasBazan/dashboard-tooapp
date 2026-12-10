@@ -7,7 +7,8 @@ class ProvidersRemoteDataSource {
 
   Future<AdminProviderPage> list(AdminProviderFilters filters) async {
     final response = await _api.dio.get<Object?>(
-      '/admin/providers', queryParameters: filters.toQuery(),
+      '/admin/providers',
+      queryParameters: filters.toQuery(),
     );
     final body = response.data;
     if (body is! Map<String, Object?> || body['data'] is! List<Object?>) {
@@ -53,8 +54,7 @@ class ProvidersRemoteDataSource {
     await _api.patchData(
       '/admin/providers/$id',
       body: {
-        if (changes['user'] is Map<String, Object?>)
-          'user': changes['user'],
+        if (changes['user'] is Map<String, Object?>) 'user': changes['user'],
         if (changes['profile'] is Map<String, Object?>)
           'providerProfile': changes['profile'],
       },
@@ -67,15 +67,16 @@ class ProvidersRemoteDataSource {
     bool isActive,
     String? csrfToken,
   ) => _api.patchData(
-      '/admin/users/$userId/account-status',
-      body: {'isAccountActive': isActive},
-      csrfToken: csrfToken,
-    );
+    '/admin/users/$userId/account-status',
+    body: {'isAccountActive': isActive},
+    csrfToken: csrfToken,
+  );
 
   Future<List<AdminPortfolioImage>> portfolio(String providerId) async =>
-      (await _api.getList('/admin/portfolio', query: {'providerProfileId': providerId}))
-          .map(AdminPortfolioImage.fromJson)
-          .toList(growable: false);
+      (await _api.getList(
+        '/admin/portfolio',
+        query: {'providerProfileId': providerId},
+      )).map(AdminPortfolioImage.fromJson).toList(growable: false);
 
   Future<AdminPortfolioImage> setImageVisibility(
     String providerId,

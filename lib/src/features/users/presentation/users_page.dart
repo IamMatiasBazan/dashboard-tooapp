@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
+
 import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_page_header.dart';
+import '../../../app/layout/admin_list_workspace.dart';
 import '../../../app/layout/admin_filter_panel.dart';
 import '../../../app/layout/admin_data_table.dart';
 import '../../../app/layout/admin_form_layout.dart';
@@ -54,8 +57,8 @@ class _UsersPageState extends State<UsersPage> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 16 : 32),
+  Widget build(BuildContext context) => AdminListPage(
+    title: 'Cuentas de usuarios',
     children: [
       const AdminPageHeader(
         section: 'Personas',
@@ -98,14 +101,11 @@ class _UsersPageState extends State<UsersPage> {
               spacing: 12,
               runSpacing: 8,
               children: [
-                DropdownButton<String?>(
+                AdminFilterSelect<String>(
                   value: _active,
-                  hint: const Text('Todos los estados'),
+                  hint: const Text('Estado'),
                   items: const [
-                    DropdownMenuItem(
-                      value: null,
-                      child: Text('Todos los estados'),
-                    ),
+                    DropdownMenuItem(value: null, child: Text('Estado')),
                     DropdownMenuItem(value: 'true', child: Text('Activos')),
                     DropdownMenuItem(
                       value: 'false',

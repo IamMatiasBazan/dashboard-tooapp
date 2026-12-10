@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../../app/layout/admin_data_table.dart';
 import '../../../app/layout/admin_form_layout.dart';
 import '../../../core/theme/admin_theme.dart';
-import '../../../app/layout/admin_page_header.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_controller.dart';
 import '../data/lifecycle_admin_repository.dart';
@@ -22,8 +21,7 @@ class _LifecycleAdminPageState extends State<LifecycleAdminPage> {
   final _days = TextEditingController(),
       _settingsReason = TextEditingController();
   final _settingsForm = GlobalKey<FormState>();
-  bool _initialized = false,
-      _dirty = false;
+  bool _initialized = false, _dirty = false;
   @override
   void initState() {
     super.initState();
@@ -85,13 +83,13 @@ class _LifecycleAdminPageState extends State<LifecycleAdminPage> {
 
   Future<void> _save() async {
     if (!_settingsForm.currentState!.validate()) return;
-    if (!await _confirm('Se actualizará la duración para los nuevos trials. Los trials actuales no cambiarán.')) {
+    if (!await _confirm(
+      'Se actualizará la duración para los nuevos trials. Los trials actuales no cambiarán.',
+    )) {
       return;
     }
     if (!mounted) return;
-    final value = LifecycleSettings(
-      trialDays: int.parse(_days.text),
-    );
+    final value = LifecycleSettings(trialDays: int.parse(_days.text));
     if (await _state.save(value, _settingsReason.text.trim()) && mounted) {
       setState(() {
         _applySettings();
@@ -102,14 +100,8 @@ class _LifecycleAdminPageState extends State<LifecycleAdminPage> {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 16 : 32),
+    padding: AdminTheme.pagePadding(context),
     children: [
-      const AdminPageHeader(
-        section: 'Gestión',
-        title: 'Trials y pagos',
-        description: 'Duración general para nuevos trials y pagos registrados.',
-        icon: Icons.tune_outlined,
-      ),
       if (_state.operationError != null || _state.message != null)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),

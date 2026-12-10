@@ -38,13 +38,14 @@ class AdminReviewAuditEvent {
         ? json['actor']! as Map<String, Object?>
         : const <String, Object?>{};
     return AdminReviewAuditEvent(
-        id: json['id'] as String?,
-        actorId: json['actorId'] as String? ?? actor['id'] as String? ?? '',
-        actorName: '${actor['firstName'] ?? ''} ${actor['lastName'] ?? ''}'.trim(),
-        action: json['action']! as String,
-        reason: json['reason'] as String?,
-        createdAt: DateTime.tryParse(json['createdAt'] as String? ?? ''),
-      );
+      id: json['id'] as String?,
+      actorId: json['actorId'] as String? ?? actor['id'] as String? ?? '',
+      actorName: '${actor['firstName'] ?? ''} ${actor['lastName'] ?? ''}'
+          .trim(),
+      action: json['action']! as String,
+      reason: json['reason'] as String?,
+      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? ''),
+    );
   }
 }
 
@@ -98,18 +99,19 @@ class AdminReview {
     );
   }
 
-  AdminReview withAuditEvents(List<AdminReviewAuditEvent> events) => AdminReview(
-    id: id,
-    direction: direction,
-    visibility: visibility,
-    author: author,
-    target: target,
-    createdAt: createdAt,
-    rating: rating,
-    comment: comment,
-    contactStatus: contactStatus,
-    auditEvents: events,
-  );
+  AdminReview withAuditEvents(List<AdminReviewAuditEvent> events) =>
+      AdminReview(
+        id: id,
+        direction: direction,
+        visibility: visibility,
+        author: author,
+        target: target,
+        createdAt: createdAt,
+        rating: rating,
+        comment: comment,
+        contactStatus: contactStatus,
+        auditEvents: events,
+      );
 }
 
 class AdminReviewFilters {

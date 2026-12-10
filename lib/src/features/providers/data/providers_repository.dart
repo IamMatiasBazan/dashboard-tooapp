@@ -27,5 +27,11 @@ class ProvidersRepository {
     bool isVisible,
     String reason,
     String? csrfToken,
-  ) => _remote.setImageVisibility(providerId, imageId, isVisible, reason, csrfToken);
+  ) => _remote.setImageVisibility(
+    providerId,
+    imageId,
+    isVisible,
+    reason,
+    csrfToken,
+  );
 }

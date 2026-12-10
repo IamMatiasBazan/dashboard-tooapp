@@ -1,0 +1,2 @@
+# Visual acceptance
+Review Inicio, Reportes, Usuarios y prestadores, Revisión de prestadores, Trials y pagos, Categorías, Localidades and Membresías at compact and wide widths. Confirm white list workspace, blue table heading, wrapped outlined filters and retained actions. Exercise filter reset and pagination. Enter detail/edit flows without submitting changes. Check login in a short viewport. Accounts retains its summary list. Legacy users/providers files inherit the same composition although navigation uses the unified accounts area.

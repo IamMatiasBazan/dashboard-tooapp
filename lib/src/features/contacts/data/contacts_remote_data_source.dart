@@ -7,7 +7,8 @@ class ContactsRemoteDataSource {
 
   Future<AdminContactPage> list(AdminContactFilters filters) async {
     final response = await _api.dio.get<Object?>(
-      '/admin/contact-intents', queryParameters: filters.toQuery(),
+      '/admin/contact-intents',
+      queryParameters: filters.toQuery(),
     );
     final body = response.data;
     if (body is! Map<String, Object?> || body['data'] is! List<Object?>) {

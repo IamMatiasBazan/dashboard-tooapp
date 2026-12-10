@@ -24,12 +24,24 @@ class AdminScaffold extends StatelessWidget {
         '/accounts',
         Icons.people_outline,
       ),
-      _NavigationItem('Revisión de prestadores', '/provider-reviews', Icons.fact_check_outlined),
-      _NavigationItem('Trials y pagos', '/lifecycle-admin', Icons.tune_outlined),
+      _NavigationItem(
+        'Revisión de prestadores',
+        '/provider-reviews',
+        Icons.fact_check_outlined,
+      ),
+      _NavigationItem(
+        'Trials y pagos',
+        '/lifecycle-admin',
+        Icons.tune_outlined,
+      ),
     ]),
     _NavigationGroup('Gestión', [
       _NavigationItem('Categorías', '/categories', Icons.category_outlined),
-      _NavigationItem('Localidades', '/localities', Icons.location_city_outlined),
+      _NavigationItem(
+        'Localidades',
+        '/localities',
+        Icons.location_city_outlined,
+      ),
       _NavigationItem(
         'Membresías',
         '/memberships',
@@ -43,7 +55,8 @@ class AdminScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 900;
+    final compact =
+        MediaQuery.sizeOf(context).width < AdminTheme.desktopBreakpoint;
     final items = _items;
     final selectedIndex = items.indexWhere((item) => item.path == location);
     final selected = selectedIndex < 0 ? items.first : items[selectedIndex];
@@ -106,88 +119,103 @@ class AdminScaffold extends StatelessWidget {
   }) => Drawer(
     backgroundColor: AdminTheme.surface,
     elevation: 0,
-    child: ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 20, 20),
-          child: Row(
-            children: [
-              Image.asset('assets/branding/too-wordmark.png', width: 58, height: 36, fit: BoxFit.contain),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Text(
-                  'Administración',
-                  style: TextStyle(
-                    color: Color(0xFF171719),
-                    fontWeight: FontWeight.w700,
+    child: SafeArea(
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 20, 20),
+                  child: Row(
+                    children: [
+                      Image.asset(
+                        'assets/branding/too-wordmark.png',
+                        width: 58,
+                        height: 36,
+                        fit: BoxFit.contain,
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'Administración',
+                          style: TextStyle(
+                            color: Color(0xFF171719),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                for (final group in _groups) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(28, 18, 16, 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        group.label.toUpperCase(),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AdminTheme.textMuted,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (final item in group.items)
+                    Semantics(
+                      selected: _items.indexOf(item) == selectedIndex,
+                      button: true,
+                      child: ListTileTheme(
+                        iconColor: AdminTheme.textMuted,
+                        textColor: const Color(0xFF171719),
+                        selectedColor: AdminTheme.brand,
+                        child: ListTile(
+                          selected: _items.indexOf(item) == selectedIndex,
+                          selectedTileColor: AdminTheme.brandSoft,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                          ),
+                          leading: Icon(item.icon),
+                          title: Text(
+                            item.label,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () {
+                            if (compact) Navigator.of(context).pop();
+                            context.go(item.path);
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ],
+            ),
           ),
-        ),
-        for (final group in _groups) ...[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 12, 24, 0),
+            child: Divider(color: AdminTheme.border),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(28, 18, 16, 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                group.label.toUpperCase(),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AdminTheme.textMuted,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                ),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+            child: ListTileTheme(
+              iconColor: AdminTheme.textMuted,
+              textColor: const Color(0xFF171719),
+              child: ListTile(
+                leading: const Icon(Icons.logout),
+                title: const Text('Cerrar sesión'),
+                onTap: session.logout,
               ),
             ),
           ),
-          for (final item in group.items)
-            Semantics(
-              selected: _items.indexOf(item) == selectedIndex,
-              button: true,
-              child: ListTileTheme(
-                iconColor: AdminTheme.textMuted,
-                textColor: const Color(0xFF171719),
-                selectedColor: Colors.white,
-                child: ListTile(
-                  selected: _items.indexOf(item) == selectedIndex,
-                  selectedTileColor: AdminTheme.brandActive,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 18),
-                  leading: Icon(item.icon),
-                  title: Text(
-                    item.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  onTap: () {
-                    if (compact) Navigator.of(context).pop();
-                    context.go(item.path);
-                  },
-                ),
-              ),
-            ),
         ],
-        const Padding(
-          padding: EdgeInsets.fromLTRB(24, 12, 24, 0),
-          child: Divider(color: AdminTheme.border),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-          child: ListTileTheme(
-            iconColor: AdminTheme.textMuted,
-            textColor: const Color(0xFF171719),
-            child: ListTile(
-              leading: const Icon(Icons.logout),
-              title: const Text('Cerrar sesión'),
-              onTap: session.logout,
-            ),
-          ),
-        ),
-      ],
+      ),
     ),
   );
 }

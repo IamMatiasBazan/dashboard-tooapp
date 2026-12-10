@@ -1,18 +1,23 @@
 <!--
 Informe de impacto de sincronización
-- Cambio de versión: plantilla sin versión → 1.0.0 (primera constitución del dashboard).
+- Cambio de versión: 1.0.0 → 1.1.0.
 - Principios establecidos: cobertura administrativa; fidelidad al API; autorización;
   navegación; arquitectura; adaptabilidad y accesibilidad; identidad visual; operaciones
   responsables; resiliencia; pruebas y entrega.
-- Secciones añadidas: capacidades verificadas y pendientes; restricciones tecnológicas;
-  estructura de carpetas; flujo de desarrollo y gobierno.
+- Secciones añadidas originalmente: capacidades verificadas y pendientes; restricciones
+  tecnológicas; estructura de carpetas; flujo de desarrollo y gobierno.
 - Secciones eliminadas: ninguna.
 - Plantillas inspeccionadas: .specify/templates/plan-template.md, spec-template.md y
   tasks-template.md. No modificadas por el alcance explícito de cambiar únicamente esta
   constitución. Revisión de sincronización pendiente para una etapa autorizada posterior.
+- Esta enmienda aprueba el sistema visual de mobile para dashboard, hace explícito el drawer
+  persistente en desktop y prohíbe el scroll horizontal.
+- Principios modificados: VI (adaptabilidad sin scroll lateral) y VII (tokens visuales
+  aprobados y compartidos).
+- Artefactos sincronizados: feature 006 y docs/design/visual-system.md;
+  feature 004 conservada como antecedente compatible.
 - Pendientes: confirmar ratificación original; definir autenticación y roles administrativos;
-  acordar permisos por área; ampliar/confirmar contratos de API para operaciones admin;
-  aprobar dependencias adicionales y validar decisiones visuales web.
+  acordar permisos por área; ampliar/confirmar contratos de API para operaciones admin.
 -->
 # Constitución de TÖÖ Admin Dashboard
 
@@ -64,17 +69,27 @@ técnica correspondiente.
 
 ### VI. Desktop, móvil y accesibilidad son requisitos del producto
 La consola DEBE funcionar en desktop y móvil y adaptar la composición al ancho disponible.
+En desktop, el drawer de navegación DEBE permanecer visible mientras se usa la consola. En
+anchos compactos, la navegación DEBE presentarse como drawer lateral accesible. Ninguna vista
+DEBE requerir desplazamiento horizontal; tablas y contenido denso DEBEN reorganizarse para
+mostrar etiquetas, valores y acciones en el ancho disponible.
 Los flujos DEBEN poder operarse con teclado, conservar foco visible, exponer nombres y
 estados comprensibles a lectores de pantalla, mantener contraste suficiente y tolerar texto
 ampliado. La adaptación NO DEBE quitar áreas ni permisos; puede cambiar su presentación.
 
 ### VII. Identidad visual verificada y tokens centralizados
-El diseño DEBE conservar la identidad TÖÖ comprobable en las fuentes de referencia y
-centralizar colores, tipografía, espaciado y demás tokens visuales aprobados. Los valores
-observados en la app móvil son evidencia de referencia, no aprobación automática para el
-dashboard web. Las propuestas visuales y los detalles aún no verificados DEBEN identificarse
-como tales y aprobarse antes de tratarlos como estándar. Los estilos no DEBEN dispersar
-valores visuales arbitrarios por las funcionalidades.
+El diseño DEBE conservar la identidad TÖÖ y compartir con mobile sus tokens aprobados:
+fondo `#F2F2F4`, superficies blancas, texto `#171719`, texto secundario `#626269`, borde
+`#D9D9DC`, azul `#0875CE`, verde `#007A59`, y tipografía Readex Pro. El espaciado DEBE
+seguir la escala 4, 8, 12, 16, 20 y 24; el contenido DEBE usar márgenes compartidos según
+breakpoint y aprovechar el ancho disponible. Los widgets y el tema central DEBEN ser la
+fuente común para pantallas actuales y futuras. Las funcionalidades NO DEBEN introducir
+valores visuales arbitrarios ni anchos máximos que dejen espacio útil sin motivo.
+
+El est�ndar visual aprobado de administraci�n se documenta en `docs/design/visual-system.md`.
+Las listas DEBEN usar composici�n compartida, cabecera de tabla azul suave y controles
+compactos. El t�tulo de ruta NO DEBE repetirse debajo del appbar. Los tama�os y estados
+DEBEN definirse en AdminTheme y componentes globales. Enmienda 1.2.0: feature 006.
 
 ### VIII. Datos y acciones con resultado confirmado
 Las vistas DEBEN comunicar estados de carga, vacío, éxito y error. Las entradas DEBEN
@@ -194,4 +209,4 @@ verificar y queda como `TODO(RATIFICATION_DATE)`; no se atribuye una fecha hist�
 conformidad DEBE revisarse durante planificación y al completar cada funcionalidad, con
 excepciones justificadas y trazables.
 
-**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE): confirmar adopción original | **Last Amended**: 2026-10-30
+**Version**: 1.2.0 | **Ratified**: TODO(RATIFICATION_DATE): confirmar adopción original | **Last Amended**: 2026-12-10

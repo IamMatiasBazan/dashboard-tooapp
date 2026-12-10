@@ -91,7 +91,8 @@ class AdminContactFilters {
 
   Map<String, Object?> toQuery() => {
     if (status != null) 'status': status,
-    if (providerId != null && providerId!.isNotEmpty) 'providerProfileId': providerId,
+    if (providerId != null && providerId!.isNotEmpty)
+      'providerProfileId': providerId,
     if (categoryId != null && categoryId!.isNotEmpty) 'categoryId': categoryId,
     if (clientId != null && clientId!.isNotEmpty) 'clientId': clientId,
     'page': page,

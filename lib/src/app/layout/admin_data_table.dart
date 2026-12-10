@@ -2,61 +2,163 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/admin_theme.dart';
 
-/// A shared, horizontally scrollable results grid for administrative lists.
-class AdminDataTable extends StatefulWidget {
-  const AdminDataTable({required this.columns, required this.rows, super.key});
+/// Responsive administrative data list: a full-width table or labelled records.
+class AdminDataTable extends StatelessWidget {
+  const AdminDataTable({
+    required this.columns,
+    required this.rows,
+    this.compactRowBuilder,
+    super.key,
+  });
 
   final List<DataColumn> columns;
   final List<DataRow> rows;
+  final Widget Function(BuildContext context, int index, DataRow row)?
+  compactRowBuilder;
 
   @override
-  State<AdminDataTable> createState() => _AdminDataTableState();
-}
-
-class _AdminDataTableState extends State<AdminDataTable> {
-  final ScrollController _horizontalController = ScrollController();
-
-  @override
-  void dispose() {
-    _horizontalController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AdminTheme.surface,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: AdminTheme.border),
-    ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: Scrollbar(
-        controller: _horizontalController,
-        thumbVisibility: true,
-        child: SingleChildScrollView(
-          controller: _horizontalController,
-          scrollDirection: Axis.horizontal,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final stacked = constraints.maxWidth < 1120 || columns.length > 6;
+      if (stacked) {
+        return Column(
+          children: [
+            for (var index = 0; index < rows.length; index++)
+              compactRowBuilder?.call(context, index, rows[index]) ??
+                  _RecordCard(columns: columns, row: rows[index]),
+          ],
+        );
+      }
+      return Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: AdminTheme.surface,
+          borderRadius: BorderRadius.circular(AdminTheme.cornerCard),
+          border: Border.all(color: AdminTheme.border),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AdminTheme.cornerCard),
           child: DataTable(
             showCheckboxColumn: false,
             horizontalMargin: 20,
-            columnSpacing: 28,
+            headingRowHeight: AdminTheme.tableHeadingHeight,
+            dataRowMinHeight: AdminTheme.tableRowHeight,
+            dataRowMaxHeight: AdminTheme.tableRowHeight,
+            dataRowColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.hovered)
+                  ? AdminTheme.brandSoft
+                  : null,
+            ),
+            columnSpacing: 20,
             headingRowColor: const WidgetStatePropertyAll(
               AdminTheme.tableHeader,
             ),
             headingTextStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AdminTheme.textMuted,
-              fontWeight: FontWeight.w700,
+              color: AdminTheme.brand,
+              fontWeight: FontWeight.w600,
             ),
             dataTextStyle: Theme.of(context).textTheme.bodyMedium,
             dividerThickness: 1,
-            columns: widget.columns,
-            rows: widget.rows,
+            columns: columns,
+            rows: rows,
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
+}
+
+class _RecordCard extends StatelessWidget {
+  const _RecordCard({required this.columns, required this.row});
+
+  final List<DataColumn> columns;
+  final DataRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AdminTheme.surface,
+        borderRadius: BorderRadius.circular(AdminTheme.cornerCard),
+        border: Border.all(color: AdminTheme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var index = 0; index < columns.length; index++) ...[
+            if (index > 0) const Divider(height: 18, color: AdminTheme.border),
+            _RecordField(
+              label: columns[index].label,
+              cell: row.cells[index],
+              numeric: columns[index].numeric,
+            ),
+          ],
+        ],
+      ),
+    );
+    if (row.onSelectChanged == null) return content;
+    return Semantics(
+      button: true,
+      selected: row.selected,
+      child: InkWell(
+        onTap: () => row.onSelectChanged?.call(!row.selected),
+        borderRadius: BorderRadius.circular(AdminTheme.cornerCard),
+        child: content,
+      ),
+    );
+  }
+}
+
+class _RecordField extends StatelessWidget {
+  const _RecordField({
+    required this.label,
+    required this.cell,
+    required this.numeric,
+  });
+
+  final Widget label;
+  final DataCell cell;
+  final bool numeric;
+
+  @override
+  Widget build(BuildContext context) {
+    final labelStyle = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: AdminTheme.textMuted, fontWeight: FontWeight.w600);
+    final value = cell.showEditIcon
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              cell.child,
+              const SizedBox(width: 8),
+              const Icon(Icons.edit, size: 16),
+            ],
+          )
+        : cell.child;
+    final field = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DefaultTextStyle(style: labelStyle ?? const TextStyle(), child: label),
+        const SizedBox(height: 4),
+        Align(
+          alignment: numeric ? Alignment.centerRight : Alignment.centerLeft,
+          child: value,
+        ),
+      ],
+    );
+    if (cell.onTap == null && cell.onLongPress == null) return field;
+    return InkWell(
+      onTap: cell.onTap,
+      onLongPress: cell.onLongPress,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: field,
+      ),
+    );
+  }
 }
 
 class AdminStatusBadge extends StatelessWidget {
@@ -71,18 +173,20 @@ class AdminStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = positive ? AdminTheme.brand : AdminTheme.textMuted;
-    final background = positive ? AdminTheme.brandSoft : AdminTheme.tableHeader;
+    final color = positive ? AdminTheme.success : AdminTheme.textMuted;
+    final background = positive
+        ? AdminTheme.successSoft
+        : AdminTheme.tableHeader;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: color, fontWeight: FontWeight.w700),
+            ?.copyWith(color: color, fontWeight: FontWeight.w600),
       ),
     );
   }

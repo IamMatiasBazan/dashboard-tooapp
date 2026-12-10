@@ -7,7 +7,8 @@ class UsersRemoteDataSource {
 
   Future<AdminUserPage> list(AdminUserFilters filters) async {
     final response = await _api.dio.get<Object?>(
-      '/admin/users', queryParameters: filters.toQuery(),
+      '/admin/users',
+      queryParameters: filters.toQuery(),
     );
     final body = response.data;
     if (body is! Map<String, Object?> || body['data'] is! List<Object?>) {
@@ -37,19 +38,15 @@ class UsersRemoteDataSource {
     String id,
     Map<String, Object?> changes,
     String? csrfToken,
-  ) => _api.patchData(
-      '/admin/users/$id',
-      body: changes,
-      csrfToken: csrfToken,
-    );
+  ) => _api.patchData('/admin/users/$id', body: changes, csrfToken: csrfToken);
 
   Future<Map<String, Object?>> setActive(
     String id,
     bool isActive,
     String? csrfToken,
   ) => _api.patchData(
-      '/admin/users/$id/account-status',
-      body: {'isAccountActive': isActive},
-      csrfToken: csrfToken,
-    );
+    '/admin/users/$id/account-status',
+    body: {'isAccountActive': isActive},
+    csrfToken: csrfToken,
+  );
 }

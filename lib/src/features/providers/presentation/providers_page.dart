@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
+
 import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_page_header.dart';
+import '../../../app/layout/admin_list_workspace.dart';
 import '../../../app/layout/admin_filter_panel.dart';
 import '../../../app/layout/admin_data_table.dart';
 import '../../../app/layout/admin_form_layout.dart';
@@ -73,8 +76,8 @@ class _ProvidersPageState extends State<ProvidersPage> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 16 : 32),
+  Widget build(BuildContext context) => AdminListPage(
+    title: 'Prestadores',
     children: [
       const AdminPageHeader(
         section: 'Personas',
@@ -130,7 +133,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
                   spacing: 12,
                   runSpacing: 8,
                   children: [
-                    DropdownButton<String?>(
+                    AdminFilterSelect<String>(
                       value: _categoryId,
                       hint: const Text('Todas las categorías'),
                       items: [
@@ -150,13 +153,13 @@ class _ProvidersPageState extends State<ProvidersPage> {
                         _providers = _load();
                       }),
                     ),
-                    DropdownButton<String?>(
+                    AdminFilterSelect<String>(
                       value: _localityId,
-                      hint: const Text('Todas las localidades'),
+                      hint: const Text('Localidad'),
                       items: [
                         const DropdownMenuItem<String?>(
                           value: null,
-                          child: Text('Todas las localidades'),
+                          child: Text('Localidad'),
                         ),
                         for (final locality in data.localities)
                           DropdownMenuItem<String?>(

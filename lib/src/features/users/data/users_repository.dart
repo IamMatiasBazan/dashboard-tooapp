@@ -12,6 +12,9 @@ class UsersRepository {
     Map<String, Object?> changes,
     String? csrfToken,
   ) => _remote.update(id, changes, csrfToken);
-  Future<Map<String, Object?>> setActive(String id, bool isActive, String? csrfToken) =>
-      _remote.setActive(id, isActive, csrfToken);
+  Future<Map<String, Object?>> setActive(
+    String id,
+    bool isActive,
+    String? csrfToken,
+  ) => _remote.setActive(id, isActive, csrfToken);
 }

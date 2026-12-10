@@ -21,11 +21,7 @@ class CategoriesRepository {
     String id, {
     required bool isActive,
     String? csrfToken,
-  }) => _remote.setStatus(
-    id,
-    isActive: isActive,
-    csrfToken: csrfToken,
-  );
+  }) => _remote.setStatus(id, isActive: isActive, csrfToken: csrfToken);
   Future<Map<String, Object?>> unify(
     String sourceId,
     String targetId, {
