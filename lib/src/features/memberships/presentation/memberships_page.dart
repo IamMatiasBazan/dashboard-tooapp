@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_data_table.dart';
@@ -40,10 +39,10 @@ class _MembershipsPageState extends State<MembershipsPage> {
     title: 'Niveles de membresía',
     children: [
       AdminPageHeader(
-        section: 'GestiÃ³n',
-        title: 'MembresÃ­as',
+        section: 'Gestión',
+        title: 'Membresías',
         description:
-            'Consulta los niveles y actualiza su descripciÃ³n y precio.',
+            'Consulta los niveles y actualiza su descripción y precio.',
         icon: Icons.card_membership_outlined,
         trailing: IconButton.filledTonal(
           tooltip: 'Actualizar niveles',
@@ -73,7 +72,7 @@ class _MembershipsPageState extends State<MembershipsPage> {
             return _Message(
               text: snapshot.error is ApiFailure
                   ? (snapshot.error! as ApiFailure).message
-                  : 'No se pudieron cargar las membresÃ­as.',
+                  : 'No se pudieron cargar las membresías.',
               retry: _refresh,
             );
           }
@@ -84,8 +83,8 @@ class _MembershipsPageState extends State<MembershipsPage> {
             return const _Message(text: 'No hay niveles activos.');
           return AdminDataTable(
             columns: const [
-              DataColumn(label: Text('MembresÃ­a')),
-              DataColumn(label: Text('DescripciÃ³n')),
+              DataColumn(label: Text('Membresía')),
+              DataColumn(label: Text('Descripción')),
               DataColumn(label: Text('Precio')),
               DataColumn(label: Text('')),
             ],
@@ -107,13 +106,13 @@ class _MembershipsPageState extends State<MembershipsPage> {
                       Text(
                         tier.description?.isNotEmpty == true
                             ? tier.description!
-                            : 'Sin descripciÃ³n',
+                            : 'Sin descripción',
                       ),
                     ),
                     DataCell(Text('AR\$ ${tier.price}')),
                     DataCell(
                       IconButton(
-                        tooltip: 'Editar descripciÃ³n y precio',
+                        tooltip: 'Editar descripción y precio',
                         icon: const Icon(Icons.edit_outlined),
                         onPressed: () => _edit(tier),
                       ),
@@ -143,7 +142,7 @@ class _MembershipsPageState extends State<MembershipsPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('MembresÃ­a actualizada.')));
+      ).showSnackBar(const SnackBar(content: Text('Membresía actualizada.')));
       _refresh();
     } catch (error) {
       if (error is ApiFailure && error.isUnauthorized)
@@ -198,7 +197,7 @@ class _TierEditDialogState extends State<_TierEditDialog> {
           children: [
             TextFormField(
               controller: _description,
-              decoration: const InputDecoration(labelText: 'DescripciÃ³n'),
+              decoration: const InputDecoration(labelText: 'Descripción'),
               maxLength: 255,
             ),
             TextFormField(
@@ -209,7 +208,7 @@ class _TierEditDialogState extends State<_TierEditDialog> {
               keyboardType: TextInputType.number,
               validator: (value) =>
                   int.tryParse(value ?? '') == null || int.parse(value!) < 0
-                  ? 'IngresÃ¡ un entero no negativo'
+                  ? 'Ingresá un entero no negativo'
                   : null,
             ),
           ],

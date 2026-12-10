@@ -8,3 +8,7 @@
 - [x] T007 Document the screen inventory and reusable composition in docs/design/visual-system.md.
 - [x] T008 Finish formatting, analyze lib, inspect whitespace and official prerequisites.
 - [ ] T009 Visually inspect each visible route at desktop and compact widths against approved style.
+
+- [x] T010 Repair incorrectly decoded Spanish accents and punctuation in category, membership and provider review screens; persist UTF-8 and scan all lib texts.
+
+- [x] T011 Apply global brand blue to drawer group headings in desktop and compact navigation.

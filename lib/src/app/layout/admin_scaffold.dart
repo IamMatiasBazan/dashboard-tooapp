@@ -157,7 +157,7 @@ class AdminScaffold extends StatelessWidget {
                       child: Text(
                         group.label.toUpperCase(),
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AdminTheme.textMuted,
+                          color: AdminTheme.brand,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.8,
                         ),

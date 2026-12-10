@@ -29,3 +29,6 @@ All seven remaining list page implementations use AdminListPage. Accounts retain
 
 ## Scope
 Frontend appearance and component reuse only. No new API capability, data fields, schema or database operation.
+
+## Encoding correction
+All source and documentation edits must preserve UTF-8 explicitly. Spanish accents and punctuation must render correctly, including category, membership and provider review labels.
