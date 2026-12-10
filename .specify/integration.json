@@ -1,12 +1,16 @@
 {
-  "version": "0.13.2",
+  "version": "1.4.4",
   "integration_state_schema": 1,
   "installed_integrations": [
     "codex"
   ],
   "integration_settings": {
     "codex": {
-      "script": "sh",
+      "script": "ps",
+      "raw_options": "--skills",
+      "parsed_options": {
+        "skills": true
+      },
       "invoke_separator": "-"
     }
   },

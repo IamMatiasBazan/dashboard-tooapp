@@ -46,6 +46,9 @@ class AdminProvider {
     this.issuesInvoice = false,
     this.invoiceType,
     this.membershipTierName,
+    this.trialStartedAt,
+    this.trialEndsAt,
+    this.paidUntil,
   });
 
   final String id;
@@ -70,6 +73,9 @@ class AdminProvider {
   final bool issuesInvoice;
   final String? invoiceType;
   final String? membershipTierName;
+  final DateTime? trialStartedAt;
+  final DateTime? trialEndsAt;
+  final DateTime? paidUntil;
 
   String get fullName => '$firstName $lastName'.trim();
 
@@ -113,6 +119,9 @@ class AdminProvider {
       membershipTierName: rawTier is Map<String, Object?>
           ? rawTier['name'] as String?
           : null,
+      trialStartedAt: DateTime.tryParse(json['trialStartedAt'] as String? ?? ''),
+      trialEndsAt: DateTime.tryParse(json['trialEndsAt'] as String? ?? ''),
+      paidUntil: DateTime.tryParse(json['paidUntil'] as String? ?? ''),
     );
   }
 }

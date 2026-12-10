@@ -7,6 +7,7 @@ import '../../../app/layout/admin_form_layout.dart';
 import '../../../app/layout/admin_page_header.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_controller.dart';
+import '../../../core/utils/command_id.dart';
 import '../data/admin_accounts_remote_data_source.dart';
 import '../data/admin_accounts_repository.dart';
 import '../models/admin_account.dart';
@@ -16,6 +17,11 @@ import '../../users/models/admin_user.dart';
 import '../../providers/data/providers_remote_data_source.dart';
 import '../../providers/data/providers_repository.dart';
 import '../../providers/models/admin_provider.dart';
+import '../../reviews/data/reviews_remote_data_source.dart';
+import '../../reviews/models/admin_review.dart';
+import '../../availability/data/availability_remote_data_source.dart';
+import '../../availability/models/admin_provider_availability.dart';
+import '../../lifecycle_admin/data/lifecycle_admin_repository.dart';
 
 class AccountsPage extends StatefulWidget {
   const AccountsPage({super.key, this.initialAccountType});
@@ -271,6 +277,7 @@ class _AccountsPageState extends State<AccountsPage> {
                 rows: [
                   for (final item in data.items)
                     DataRow(
+                      onSelectChanged: (_) => _details(item),
                       cells: [
                         DataCell(Text(item.fullName)),
                         DataCell(Text(item.email ?? 'Sin correo')),
@@ -433,6 +440,31 @@ class _AccountsPageState extends State<AccountsPage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Cambios guardados.')));
       _refresh();
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
+  Future<void> _details(AdminAccount account) async {
+    try {
+      final api = context.read<ApiClient>();
+      final user = await _repository.user(account.id);
+      AdminProvider? provider;
+      if (account.type == AdminAccountType.provider &&
+          account.providerProfile != null) {
+        provider = await _providersRepository.get(account.providerProfile!.id);
+      }
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _AccountDetailsDialog(
+          account: account,
+          user: user,
+          provider: provider,
+          api: api,
+          csrfToken: context.read<AdminSession>().csrfToken,
+        ),
+      );
     } catch (error) {
       _showError(error);
     }
@@ -793,4 +825,446 @@ class _AccountProviderEditDialogState
       },
     });
   }
+}
+
+class _AccountDetailsDialog extends StatefulWidget {
+  const _AccountDetailsDialog({
+    required this.account,
+    required this.user,
+    required this.provider,
+    required this.api,
+    required this.csrfToken,
+  });
+  final AdminAccount account;
+  final Map<String, Object?> user;
+  final AdminProvider? provider;
+  final ApiClient api;
+  final String? csrfToken;
+  @override
+  State<_AccountDetailsDialog> createState() => _AccountDetailsDialogState();
+}
+
+class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
+  late final LifecycleAdminRepository _lifecycleRepository =
+      LifecycleAdminRepository(widget.api);
+  late Future<AdminProviderAvailability?> _availability;
+  late Future<AdminReviewPage?> _reviews;
+  int _page = 1;
+  bool _extendingTrial = false;
+  DateTime? _trialEndsAt;
+  String? _trialExtensionPayload;
+  String? _trialExtensionCommandId;
+  @override
+  void initState() {
+    super.initState();
+    _trialEndsAt = widget.provider?.trialEndsAt;
+    _availability = _loadAvailability();
+    _reviews = _loadReviews();
+  }
+
+  Future<AdminProviderAvailability?> _loadAvailability() async {
+    final profile = widget.account.providerProfile;
+    if (profile == null) return null;
+    return AvailabilityRemoteDataSource(widget.api).get(profile.id);
+  }
+
+  Future<AdminReviewPage?> _loadReviews() async {
+    final profile = widget.account.providerProfile;
+    if (profile == null) return null;
+    return ReviewsRemoteDataSource(
+      widget.api,
+    ).list(AdminReviewFilters(providerId: profile.id, page: _page, limit: 10));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = widget.provider;
+    final isProvider = widget.account.type == AdminAccountType.provider;
+    return AlertDialog(
+      title: Text(widget.account.fullName),
+      content: SizedBox(
+        width: 700,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(widget.account.email ?? 'Sin correo'),
+              Text(
+                'Estado: ${widget.account.isAccountActive ? 'Activa' : 'Desactivada'}',
+              ),
+              if (widget.user['phone'] is String)
+                Text('Teléfono: ${widget.user['phone']}'),
+              if (isProvider && provider != null) ...[
+                const Divider(height: 28),
+                Text(
+                  'Ficha del prestador',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text('Rubro: ${provider.primaryCategory.name}'),
+                Text(
+                  'Localidad: ${provider.locality?.name ?? 'Sin localidad'}',
+                ),
+                Text(
+                  'Membresía: ${provider.membershipTierName ?? 'Sin asignar'}',
+                ),
+                Text('Inicio del trial: ${_date(provider.trialStartedAt)}'),
+                Text('Vencimiento del trial: ${_date(_trialEndsAt)}'),
+                if (provider.paidUntil != null)
+                  Text('Cobertura paga hasta: ${_date(provider.paidUntil)}'),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed:
+                        _extendingTrial ||
+                            provider.trialStartedAt == null ||
+                            _trialEndsAt == null ||
+                            provider.paidUntil != null
+                        ? null
+                        : () => _extendTrial(provider),
+                    icon: const Icon(Icons.event_repeat_outlined),
+                    label: Text(
+                      _extendingTrial ? 'Guardando…' : 'Extender trial',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Disponibilidad',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                FutureBuilder<AdminProviderAvailability?>(
+                  future: _availability,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting)
+                      return const LinearProgressIndicator();
+                    if (snapshot.hasError)
+                      return Text(
+                        'No se pudo cargar la disponibilidad: ${snapshot.error}',
+                      );
+                    final value = snapshot.data;
+                    if (value == null)
+                      return const Text('Sin datos de disponibilidad.');
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          value.isAvailable ? 'Disponible' : 'No disponible',
+                        ),
+                        Text(
+                          'Localidad: ${value.locality?.name ?? 'Sin localidad'}',
+                        ),
+                        Text('Fin de jornada: ${_date(value.shiftEndsAt)}'),
+                        Text('Último pulso: ${_date(value.lastPulseAt)}'),
+                      ],
+                    );
+                  },
+                ),
+                const Divider(height: 28),
+                Text(
+                  'Reseñas recibidas',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                FutureBuilder<AdminReviewPage?>(
+                  future: _reviews,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting)
+                      return const LinearProgressIndicator();
+                    if (snapshot.hasError)
+                      return Text(
+                        'No se pudieron cargar las reseñas: ${snapshot.error}',
+                      );
+                    final page = snapshot.data;
+                    if (page == null || page.items.isEmpty)
+                      return const Text('Todavía no recibió reseñas.');
+                    return Column(
+                      children: [
+                        for (final review in page.items)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              '${review.author.fullName} · ${review.rating ?? '—'}/5',
+                            ),
+                            subtitle: Text(
+                              '${review.visibility == 'VISIBLE' ? 'Visible' : 'Oculta'} · ${review.comment?.isNotEmpty == true ? review.comment : 'Sin comentario'}',
+                            ),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (action) => action == 'detail'
+                                  ? _reviewDetail(review)
+                                  : _moderate(review),
+                              itemBuilder: (_) => [
+                                const PopupMenuItem(
+                                  value: 'detail',
+                                  child: Text('Ver detalle e historial'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'visibility',
+                                  child: Text(
+                                    review.visibility == 'VISIBLE'
+                                        ? 'Ocultar'
+                                        : 'Restaurar',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (page.totalPages > 1)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                onPressed: _page <= 1
+                                    ? null
+                                    : () => setState(() {
+                                        _page--;
+                                        _reviews = _loadReviews();
+                                      }),
+                                icon: const Icon(Icons.chevron_left),
+                              ),
+                              Text('Página $_page de ${page.totalPages}'),
+                              IconButton(
+                                onPressed: _page >= page.totalPages
+                                    ? null
+                                    : () => setState(() {
+                                        _page++;
+                                        _reviews = _loadReviews();
+                                      }),
+                                icon: const Icon(Icons.chevron_right),
+                              ),
+                            ],
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cerrar'),
+        ),
+      ],
+    );
+  }
+
+  String _date(DateTime? value) => value == null
+      ? '—'
+      : MaterialLocalizations.of(context).formatFullDate(value.toLocal());
+  Future<void> _extendTrial(AdminProvider provider) async {
+    final currentEnd = _trialEndsAt?.toLocal();
+    if (currentEnd == null) return;
+    final now = DateTime.now();
+    final earliestSelectable = currentEnd.isAfter(now) ? currentEnd : now;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: earliestSelectable,
+      firstDate: DateTime(
+        earliestSelectable.year,
+        earliestSelectable.month,
+        earliestSelectable.day,
+      ),
+      lastDate: DateTime(2100),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(currentEnd),
+    );
+    if (time == null || !mounted) return;
+    final newEnd = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    if (!newEnd.isAfter(currentEnd) || !newEnd.isAfter(now)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'La nueva fecha debe ser posterior al vencimiento actual.',
+          ),
+        ),
+      );
+      return;
+    }
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => const _ReasonDialog(title: 'Motivo de la extensión'),
+    );
+    if (reason == null || !mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmar extensión'),
+        content: Text(
+          'Se extenderá el trial de ${provider.fullName} hasta ${MaterialLocalizations.of(context).formatFullDate(newEnd)}. La API validará que siga siendo elegible.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirmar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final payload =
+        '${provider.id}|${newEnd.toUtc().toIso8601String()}|$reason';
+    if (_trialExtensionPayload != payload) {
+      _trialExtensionPayload = payload;
+      _trialExtensionCommandId = newCommandId();
+    }
+    setState(() => _extendingTrial = true);
+    try {
+      await _lifecycleRepository.extendTrial(
+        provider.id,
+        newEnd,
+        _trialExtensionCommandId!,
+        reason,
+      );
+      if (!mounted) return;
+      _trialExtensionPayload = null;
+      _trialExtensionCommandId = null;
+      setState(() => _trialEndsAt = newEnd);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Trial extendido.')));
+    } catch (error) {
+      _reportError(error);
+    } finally {
+      if (mounted) setState(() => _extendingTrial = false);
+    }
+  }
+
+  Future<void> _reviewDetail(AdminReview review) async {
+    try {
+      final detail = await ReviewsRemoteDataSource(widget.api).get(review.id);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Reseña de ${detail.author.fullName}'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Puntaje: ${detail.rating ?? 'Sin puntaje'}'),
+                  Text('Visibilidad: ${detail.visibility}'),
+                  const SizedBox(height: 8),
+                  Text(
+                    detail.comment?.isNotEmpty == true
+                        ? detail.comment!
+                        : 'Sin comentario.',
+                  ),
+                  const Divider(),
+                  const Text('Historial de moderación'),
+                  if (detail.auditEvents.isEmpty)
+                    const Text('Todavía no hay cambios de moderación.'),
+                  for (final event in detail.auditEvents)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(event.action),
+                      subtitle: Text(
+                        '${event.reason ?? 'Sin motivo'} · ${event.actorName ?? event.actorId}',
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cerrar'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      _reportError(error);
+    }
+  }
+
+  Future<void> _moderate(AdminReview review) async {
+    final target = review.visibility == 'VISIBLE' ? 'HIDDEN' : 'VISIBLE';
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => _ReasonDialog(),
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await ReviewsRemoteDataSource(widget.api)
+          .setVisibility(review.id, target, reason, widget.csrfToken);
+      if (mounted) setState(() => _reviews = _loadReviews());
+    } catch (error) {
+      _reportError(error);
+    }
+  }
+
+  void _reportError(Object error) {
+    if (!mounted) return;
+    if (error is ApiFailure && error.isUnauthorized)
+      context.read<AdminSession>().expire();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          error is ApiFailure
+              ? error.message
+              : 'No se pudo completar la acción.',
+        ),
+      ),
+    );
+  }
+}
+
+class _ReasonDialog extends StatefulWidget {
+  const _ReasonDialog({this.title = 'Motivo de moderación'});
+  final String title;
+  @override
+  State<_ReasonDialog> createState() => _ReasonDialogState();
+}
+
+class _ReasonDialogState extends State<_ReasonDialog> {
+  final _controller = TextEditingController();
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      minLines: 2,
+      maxLines: 4,
+      decoration: const InputDecoration(labelText: 'Motivo'),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (_controller.text.trim().isNotEmpty)
+            Navigator.pop(context, _controller.text.trim());
+        },
+        child: const Text('Confirmar'),
+      ),
+    ],
+  );
 }

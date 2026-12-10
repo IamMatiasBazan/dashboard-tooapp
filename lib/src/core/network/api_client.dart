@@ -126,6 +126,23 @@ class ApiClient {
     }
   }
 
+  Future<Map<String, Object?>?> getNullableData(String path) async {
+    try {
+      final response = await dio.get<Object?>(path);
+      final body = response.data;
+      if (body is Map<String, Object?> && body.containsKey('data')) {
+        if (body['data'] == null) return null;
+        return _dataMap(body);
+      }
+      throw const ApiFailure(
+        null,
+        'La respuesta del servidor no tiene el formato esperado.',
+      );
+    } on DioException catch (error) {
+      throw _failure(error);
+    }
+  }
+
   Future<Map<String, Object?>> getPage(
     String path, {
     Map<String, Object?>? query,

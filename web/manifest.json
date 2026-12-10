@@ -1,11 +1,11 @@
 {
-    "name": "dashboard_tooapp",
-    "short_name": "dashboard_tooapp",
+    "name": "TooApp Administración",
+    "short_name": "TooApp Admin",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F2F2F5",
+    "theme_color": "#0077CC",
+    "description": "Administración de la plataforma TooApp.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

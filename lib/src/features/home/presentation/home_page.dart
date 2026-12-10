@@ -134,14 +134,6 @@ class _SummarySections extends StatelessWidget {
             color: Theme.of(context).colorScheme.error,
             location: '/reports',
           ),
-          _QueueItem(
-            title: 'Contactos pendientes',
-            value: summary.contactRequests,
-            detail: 'Solicitudes nuevas de contacto.',
-            icon: Icons.mark_unread_chat_alt_outlined,
-            color: AdminTheme.success,
-            location: '/contacts',
-          ),
         ],
       ),
       const SizedBox(height: 28),
@@ -160,6 +152,13 @@ class _SummarySections extends StatelessWidget {
             detail: 'Cuenta habilitada, sin depender de disponibilidad.',
             icon: Icons.handyman_outlined,
             color: AdminTheme.success,
+          ),
+          _Metric(
+            title: 'Contactos pendientes',
+            value: summary.contactRequests,
+            detail: 'Solicitudes nuevas de contacto.',
+            icon: Icons.mark_unread_chat_alt_outlined,
+            color: AdminTheme.brand,
           ),
         ],
       ),
@@ -267,10 +266,9 @@ class _HeroMark extends StatelessWidget {
       borderRadius: BorderRadius.circular(32),
       border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
     ),
-    child: const Icon(
-      Icons.dashboard_customize_outlined,
-      size: 54,
-      color: Colors.white,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Image.asset('assets/branding/too-wordmark.png', fit: BoxFit.contain),
     ),
   );
 }
@@ -492,7 +490,6 @@ class _MetricOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 600;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -505,21 +502,29 @@ class _MetricOverview extends StatelessWidget {
         Card(
           child: Padding(
             padding: const EdgeInsets.all(22),
-            child: wide
-                ? Row(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 760 ? 3 : 1;
+                if (columns == 1) {
+                  return Column(
                     children: [
-                      Expanded(child: _MetricBlock(metric: metrics[0])),
-                      const SizedBox(height: 72, child: VerticalDivider()),
-                      Expanded(child: _MetricBlock(metric: metrics[1])),
+                      for (var i = 0; i < metrics.length; i++) ...[
+                        if (i > 0) const Divider(height: 28),
+                        _MetricBlock(metric: metrics[i]),
+                      ],
                     ],
-                  )
-                : Column(
-                    children: [
-                      _MetricBlock(metric: metrics[0]),
-                      const Divider(height: 28),
-                      _MetricBlock(metric: metrics[1]),
+                  );
+                }
+                return Row(
+                  children: [
+                    for (var i = 0; i < metrics.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 72, child: VerticalDivider()),
+                      Expanded(child: _MetricBlock(metric: metrics[i])),
                     ],
-                  ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ],

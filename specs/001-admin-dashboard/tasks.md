@@ -311,3 +311,11 @@ Entregar cada área como contrato → persistencia/migración si corresponde →
 ## Estrategia actualizada
 
 Para el incremento más reciente, completar T107 primero, aplicar el patrón a todas las superficies de formulario en T108–T109 y cerrar con la revisión visual T110. No agregar ni ejecutar pruebas automatizadas por este cambio; verificar espaciado, compactación de filtros y adaptación visual según quickstart.
+
+## Speckit amendment — tier artwork
+
+- [x] T111 [US5] Bundle optimized Gold/Silver images and declare them in dashboard Flutter assets in `assets/coin-gold-too.png`, `assets/coin-silver-too.png`, and `pubspec.yaml`.
+- [ ] T112 [US5] Parse stable `code` in `lib/src/features/memberships/models/admin_membership.dart` and show the matching local coin for `GOLD`/`SILVER` in `lib/src/features/memberships/presentation/memberships_page.dart`; use a neutral fallback for other tiers without image upload/URL editing.
+- [ ] T113 [US5] Review authenticated membership surfaces at desktop and compact widths and record owner visual acceptance.
+
+**Dependencies**: T112 depends on API 005 T028 and T111; T113 follows T112.

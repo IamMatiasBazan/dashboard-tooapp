@@ -5,12 +5,14 @@ class AdminMembershipTier {
     required this.price,
     required this.isArchived,
     this.description,
+    this.code,
   });
   final String id;
   final String name;
   final int price;
   final bool isArchived;
   final String? description;
+  final String? code;
 
   factory AdminMembershipTier.fromJson(Map<String, Object?> json) =>
       AdminMembershipTier(
@@ -19,22 +21,11 @@ class AdminMembershipTier {
         price: json['price']! as int,
         isArchived: json['isArchived']! as bool,
         description: json['description'] as String?,
+        code: json['code'] as String?,
       );
 }
 
 class AdminMembershipData {
-  const AdminMembershipData({required this.tiers, required this.providers});
+  const AdminMembershipData({required this.tiers});
   final List<AdminMembershipTier> tiers;
-  final List<AdminProviderOption> providers;
-}
-
-class AdminProviderOption {
-  const AdminProviderOption({
-    required this.id,
-    required this.name,
-    this.tierName,
-  });
-  final String id;
-  final String name;
-  final String? tierName;
 }

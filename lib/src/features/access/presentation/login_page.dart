@@ -39,10 +39,7 @@ class _LoginPageState extends State<LoginPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'TÖÖ',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
+                    Center(child: Image.asset('assets/branding/too-wordmark.png', width: 120, height: 58, fit: BoxFit.contain)),
                     const SizedBox(height: 8),
                     Text(
                       'Administración',

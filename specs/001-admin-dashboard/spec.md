@@ -276,3 +276,12 @@ La presentación, estado, acceso a datos y modelos tipados deben mantener respon
 - La identidad visual existente sirve como referencia; la adopción final de tokens, tipografía y composición para web debe validarse.
 - No hay una definición confirmada de métricas globales, SLA, volumen de datos ni tiempos máximos de respuesta; no se agregan objetivos numéricos de rendimiento en esta especificación.
 - Las áreas de la matriz forman parte del alcance administrativo acordado, pero las opciones exactas por área y sus permisos deben definirse antes de implementar. Las brechas de API detectadas son trabajo requerido del backend para alcanzar esa cobertura, no capacidades ya disponibles ni exclusiones permanentes.
+
+## Incremento Speckit — Arte de tiers (2026-12-10)
+
+La pantalla autenticada de administración de membresías identifica Gold y Silver con las monedas TOO optimizadas, asociadas mediante el código estable `GOLD`/`SILVER` que entrega la API. Tiers personalizados muestran un recurso neutral. La consola no edita ni sube estas imágenes y no necesita URLs de R2.
+
+### Acceptance for tier artwork
+
+1. Given an ADMIN viewing the membership catalog, when a tier code is `GOLD` or `SILVER`, then its corresponding local coin appears beside the tier.
+2. Given a custom tier code, when the tier is shown, then the UI uses a neutral fallback and does not block catalog actions.

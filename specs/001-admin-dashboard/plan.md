@@ -1,5 +1,7 @@
 # Implementation Plan: TÖÖ Admin Dashboard y API administrativa
 
+> Incremento posterior, 2026-12-07: [002-lifecycle-admin](../002-lifecycle-admin/handoff.md) documenta revisión, settings, trials y pagos contra API 013. La exclusión de pagos de v1 en este plan es histórica; no impide el incremento autorizado. No se cierran tareas pendientes de 001 por incorporar 002.
+
 **Branch**: `001-admin-dashboard` | **Date**: 2026-11-23 | **Spec**: [spec.md](spec.md)
 **Status**: Approved; plan actualizado con edición permitida en la pantalla conjunta y espaciado uniforme de formularios, 2026-11-23
 
@@ -400,3 +402,7 @@ Este addendum registró el diseño vigente el 2026-11-18 para FR-024/FR-025. Su 
 3. Construir `/accounts`, fusionar en router y drawer, cargar detalles con los GET existentes, habilitar los PATCH permitidos, refrescar tras confirmación y cubrir estados responsivos/error. Aplicar el patrón compartido de formularios de 16 px entre campos y 24 px entre grupos; mantener compactas las zonas de filtros.
 4. Ejecutar únicamente análisis y pruebas mock/unitarias declaradas en `quickstart.md`; no usar base real, migraciones ni tareas de datos.
 
+
+## Speckit amendment — tier artwork
+
+Package the optimized coin files as dashboard Flutter assets. Extend `AdminMembershipTier` to parse `code`; map `GOLD`/`SILVER` to the local coins in the authenticated membership catalog and use a neutral fallback for custom codes. Keep tier editing and API URLs unchanged; the API owns stable tier identity.

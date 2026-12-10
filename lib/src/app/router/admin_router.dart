@@ -2,14 +2,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/session/session_controller.dart';
 import '../../features/access/presentation/login_page.dart';
-import '../../features/availability/presentation/availability_page.dart';
 import '../../features/categories/presentation/categories_page.dart';
 import '../../features/accounts/presentation/accounts_page.dart';
-import '../../features/contacts/presentation/contacts_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/memberships/presentation/memberships_page.dart';
 import '../../features/reports/presentation/reports_page.dart';
-import '../../features/reviews/presentation/reviews_page.dart';
+import '../../features/provider_reviews/presentation/provider_reviews_page.dart';
+import '../../features/lifecycle_admin/presentation/lifecycle_admin_page.dart';
+import '../../features/localities/presentation/localities_page.dart';
 import '../layout/admin_scaffold.dart';
 
 GoRouter createAdminRouter(AdminSession session) => GoRouter(
@@ -30,10 +30,6 @@ GoRouter createAdminRouter(AdminSession session) => GoRouter(
       routes: [
         GoRoute(path: '/', builder: (context, state) => const HomePage()),
         GoRoute(
-          path: '/contacts',
-          builder: (context, state) => const ContactsPage(),
-        ),
-        GoRoute(
           path: '/reports',
           builder: (context, state) => const ReportsPage(),
         ),
@@ -48,13 +44,14 @@ GoRouter createAdminRouter(AdminSession session) => GoRouter(
           ),
         ),
         GoRoute(
-          path: '/reviews',
-          builder: (context, state) => const ReviewsPage(),
+          path: '/provider-reviews',
+          builder: (context, state) => const ProviderReviewsPage(),
         ),
         GoRoute(
-          path: '/availability',
-          builder: (context, state) => const AvailabilityPage(),
+          path: '/lifecycle-admin',
+          builder: (context, state) => const LifecycleAdminPage(),
         ),
+        GoRoute(path: '/localities', builder: (context, state) => const LocalitiesPage()),
         GoRoute(
           path: '/memberships',
           builder: (context, state) => const MembershipsPage(),

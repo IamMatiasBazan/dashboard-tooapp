@@ -17,7 +17,6 @@ class AdminScaffold extends StatelessWidget {
     ]),
     _NavigationGroup('Operaciones', [
       _NavigationItem('Reportes', '/reports', Icons.flag_outlined),
-      _NavigationItem('Contactos', '/contacts', Icons.chat_bubble_outline),
     ]),
     _NavigationGroup('Personas', [
       _NavigationItem(
@@ -25,15 +24,12 @@ class AdminScaffold extends StatelessWidget {
         '/accounts',
         Icons.people_outline,
       ),
-      _NavigationItem('Reseñas', '/reviews', Icons.rate_review_outlined),
+      _NavigationItem('Revisión de prestadores', '/provider-reviews', Icons.fact_check_outlined),
+      _NavigationItem('Trials y pagos', '/lifecycle-admin', Icons.tune_outlined),
     ]),
     _NavigationGroup('Gestión', [
       _NavigationItem('Categorías', '/categories', Icons.category_outlined),
-      _NavigationItem(
-        'Disponibilidad',
-        '/availability',
-        Icons.calendar_month_outlined,
-      ),
+      _NavigationItem('Localidades', '/localities', Icons.location_city_outlined),
       _NavigationItem(
         'Membresías',
         '/memberships',
@@ -117,22 +113,7 @@ class AdminScaffold extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 24, 20, 20),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text(
-                  'TÖÖ',
-                  style: TextStyle(
-                    color: AdminTheme.brandDark,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+              Image.asset('assets/branding/too-wordmark.png', width: 58, height: 36, fit: BoxFit.contain),
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(

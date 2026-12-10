@@ -22,3 +22,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/branding/too-wordmark.png
+    - assets/coin-gold-too.png
+    - assets/coin-silver-too.png

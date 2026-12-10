@@ -1,0 +1,45 @@
+class LifecycleSettings {
+  LifecycleSettings({
+    required this.trialDays,
+  });
+  factory LifecycleSettings.fromJson(Map<String, Object?> json) =>
+      LifecycleSettings(
+        trialDays: json['trialDurationDays'] as int,
+      );
+  final int trialDays;
+  Map<String, Object?> command(String id, String reason) => {
+    'commandId': id,
+    'trialDurationDays': trialDays,
+    'reason': reason,
+  };
+}
+
+class LifecyclePayment {
+  LifecyclePayment.fromJson(Map<String, Object?> json)
+    : id = json['id'] as String,
+      providerId = json['providerProfileId'] as String,
+      status = json['status'] as String,
+      amountMinor = json['amountMinor'] as int,
+      currency = json['currency'] as String,
+      externalId = json['externalPaymentId'] as String?,
+      requiresReview = json['requiresManualReview'] as bool;
+  final String id, providerId, status, currency;
+  final int amountMinor;
+  final String? externalId;
+  final bool requiresReview;
+  String get formattedAmount =>
+      '$currency ${(amountMinor / 100).toStringAsFixed(2)}';
+}
+
+class LifecyclePaymentPage {
+  LifecyclePaymentPage.fromJson(Map<String, Object?> json)
+    : items = (json['items'] as List)
+          .map(
+            (v) =>
+                LifecyclePayment.fromJson(Map<String, Object?>.from(v as Map)),
+          )
+          .toList(),
+      total = json['total'] as int;
+  final List<LifecyclePayment> items;
+  final int total;
+}
