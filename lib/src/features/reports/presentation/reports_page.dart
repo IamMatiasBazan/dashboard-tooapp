@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_page_header.dart';
 import '../../../app/layout/admin_list_workspace.dart';
-import '../../../app/layout/admin_filter_panel.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/network/api_client.dart';
 import '../data/reports_remote_data_source.dart';
@@ -43,98 +42,73 @@ class _ReportsPageState extends State<ReportsPage> {
     ),
   );
 
-  void _refresh() {
-    setState(() {
-      _reports = _load();
-    });
+  Future<void> _refresh() async {
+    final loading = _load();
+    setState(() => _reports = loading);
+    await loading;
   }
 
   @override
   Widget build(BuildContext context) => AdminListPage(
     title: 'Bandeja de reportes',
+    onRefresh: _refresh,
+    filters: Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        AdminFilterSelect<String>(
+          value: _type,
+          hint: const Text('Todos los tipos'),
+          items: const [
+            DropdownMenuItem(value: null, child: Text('Todos los tipos')),
+            DropdownMenuItem(value: 'SUGGESTION', child: Text('Sugerencia')),
+            DropdownMenuItem(value: 'CLAIM', child: Text('Reclamo')),
+            DropdownMenuItem(
+              value: 'USER_REPORT',
+              child: Text('Reporte de usuario'),
+            ),
+          ],
+          onChanged: (value) => setState(() {
+            _type = value;
+            _page = 1;
+            _reports = _load();
+          }),
+        ),
+        AdminFilterSelect<String>(
+          value: _resolved,
+          hint: const Text('Estado'),
+          items: const [
+            DropdownMenuItem(value: null, child: Text('Estado')),
+            DropdownMenuItem(value: 'false', child: Text('Pendientes')),
+            DropdownMenuItem(value: 'true', child: Text('Resueltos')),
+          ],
+          onChanged: (value) => setState(() {
+            _resolved = value;
+            _page = 1;
+            _reports = _load();
+          }),
+        ),
+        if (_type != null || _resolved != null)
+          TextButton.icon(
+            onPressed: () => setState(() {
+              _type = null;
+              _resolved = null;
+              _page = 1;
+              _reports = _load();
+            }),
+            icon: const Icon(Icons.filter_alt_off_outlined),
+            label: const Text('Limpiar filtros'),
+          ),
+      ],
+    ),
     children: [
       const AdminPageHeader(
-        section: 'Operaciones',
+        section: 'Personas',
         title: 'Reportes',
         description: 'Revisa los reportes y resuelve los casos pendientes.',
         icon: Icons.flag_outlined,
       ),
       const SizedBox(height: 24),
-      AdminFilterPanel(
-        title: 'Filtrar reportes',
-        description: 'Selecciona un tipo y el estado de resolución.',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                AdminFilterSelect<String>(
-                  value: _type,
-                  hint: const Text('Todos los tipos'),
-                  items: const [
-                    DropdownMenuItem(
-                      value: null,
-                      child: Text('Todos los tipos'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'SUGGESTION',
-                      child: Text('Sugerencia'),
-                    ),
-                    DropdownMenuItem(value: 'CLAIM', child: Text('Reclamo')),
-                    DropdownMenuItem(
-                      value: 'USER_REPORT',
-                      child: Text('Reporte de usuario'),
-                    ),
-                  ],
-                  onChanged: (value) => setState(() {
-                    _type = value;
-                    _page = 1;
-                    _reports = _load();
-                  }),
-                ),
-                AdminFilterSelect<String>(
-                  value: _resolved,
-                  hint: const Text('Estado'),
-                  items: const [
-                    DropdownMenuItem(value: null, child: Text('Estado')),
-                    DropdownMenuItem(value: 'false', child: Text('Pendientes')),
-                    DropdownMenuItem(value: 'true', child: Text('Resueltos')),
-                  ],
-                  onChanged: (value) => setState(() {
-                    _resolved = value;
-                    _page = 1;
-                    _reports = _load();
-                  }),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'Actualizar reportes',
-                  onPressed: _refresh,
-                  icon: const Icon(Icons.refresh),
-                ),
-                if (_type != null || _resolved != null)
-                  TextButton.icon(
-                    onPressed: () => setState(() {
-                      _type = null;
-                      _resolved = null;
-                      _page = 1;
-                      _reports = _load();
-                    }),
-                    icon: const Icon(Icons.filter_alt_off_outlined),
-                    label: const Text('Limpiar filtros'),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 20),
-      Text(
-        'Bandeja de reportes',
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      const SizedBox(height: 12),
       FutureBuilder<ReportPage>(
         future: _reports,
         builder: (context, snapshot) {
@@ -208,7 +182,7 @@ class _ReportsPageState extends State<ReportsPage> {
 class _ReportCard extends StatelessWidget {
   const _ReportCard({required this.report, required this.onResolved});
   final Report report;
-  final VoidCallback onResolved;
+  final Future<void> Function() onResolved;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -281,10 +255,20 @@ class _ReportCard extends StatelessWidget {
         ReportsRemoteDataSource(context.read<ApiClient>()),
       ).resolve(report.id, session.csrfToken);
       if (!context.mounted) return;
+      try {
+        await onResolved();
+      } catch (_) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('El reporte se resolvió, pero no se pudo actualizar la lista.'),
+          ),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('El reporte quedó resuelto.')),
       );
-      onResolved();
     } on ApiFailure catch (error) {
       if (error.isUnauthorized && context.mounted) {
         context.read<AdminSession>().expire();

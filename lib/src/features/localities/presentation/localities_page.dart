@@ -34,17 +34,13 @@ class _LocalitiesPageState extends State<LocalitiesPage> {
   @override
   Widget build(BuildContext context) => AdminListPage(
     title: 'Localidades habilitadas',
+    onRefresh: _refresh,
     children: [
       AdminPageHeader(
         section: 'Gestión',
         title: 'Localidades',
         description: 'Localidades habilitadas para operar en TooApp.',
         icon: Icons.location_city_outlined,
-        trailing: IconButton.filledTonal(
-          tooltip: 'Actualizar',
-          onPressed: _refresh,
-          icon: const Icon(Icons.refresh),
-        ),
       ),
       const SizedBox(height: 24),
       FutureBuilder<List<AdminLocality>>(

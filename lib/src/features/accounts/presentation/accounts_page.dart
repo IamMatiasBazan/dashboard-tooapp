@@ -91,10 +91,10 @@ class _AccountsPageState extends State<AccountsPage> {
     ),
   );
 
-  void _refresh() {
-    setState(() {
-      _accounts = _load();
-    });
+  Future<void> _refresh() async {
+    final loading = _load();
+    setState(() => _accounts = loading);
+    await loading;
   }
 
   void _filtersChanged() => setState(() {
@@ -107,116 +107,104 @@ class _AccountsPageState extends State<AccountsPage> {
     padding: AdminTheme.pagePadding(context),
     children: [
       AdminListWorkspace(
-        title: 'Cuentas',
+        title: 'Cuentas de usuario',
         onRefresh: _refresh,
-        filters: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        search: TextField(
+          controller: _search,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            labelText: 'Nombre, correo o teléfono',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Limpiar búsqueda',
+                    onPressed: () {
+                      _search.clear();
+                      _filtersChanged();
+                    },
+                    icon: const Icon(Icons.close),
+                  ),
+          ),
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _filtersChanged(),
+        ),
+        filters: Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            TextField(
-              controller: _search,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                labelText: 'Nombre, correo o teléfono',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Limpiar búsqueda',
-                        onPressed: () {
-                          _search.clear();
-                          _filtersChanged();
-                        },
-                        icon: const Icon(Icons.close),
-                      ),
-              ),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _filtersChanged(),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 'ALL', label: Text('Todos')),
-                    ButtonSegment(value: 'CLIENT', label: Text('Usuarios')),
-                    ButtonSegment(
-                      value: 'PROVIDER',
-                      label: Text('Prestadores'),
-                    ),
-                  ],
-                  selected: {_type ?? 'ALL'},
-                  onSelectionChanged: (selection) {
-                    _type = selection.first == 'ALL' ? null : selection.first;
-                    if (_type == 'CLIENT') {
-                      _categoryId = null;
-                      _available = null;
-                    }
-                    _filtersChanged();
-                  },
-                ),
-                _dropdown(
-                  'Estado',
-                  _active,
-                  const [('true', 'Activos'), ('false', 'Desactivados')],
-                  (value) {
-                    _active = value;
-                    _filtersChanged();
-                  },
-                ),
-                FutureBuilder<List<AdminAccountLocality>>(
-                  future: _localities,
-                  builder: (context, snapshot) => _dropdown(
-                    'Localidad',
-                    _localityId,
-                    (snapshot.data ?? const [])
-                        .map((item) => (item.id, item.name))
-                        .toList(),
-                    (value) {
-                      _localityId = value;
-                      _filtersChanged();
-                    },
-                  ),
-                ),
-                if (_type != 'CLIENT')
-                  FutureBuilder<List<AdminAccountCategory>>(
-                    future: _categories,
-                    builder: (context, snapshot) => _dropdown(
-                      'Todas las categorías',
-                      _categoryId,
-                      (snapshot.data ?? const [])
-                          .map((item) => (item.id, item.name))
-                          .toList(),
-                      (value) {
-                        _categoryId = value;
-                        _filtersChanged();
-                      },
-                    ),
-                  ),
-                if (_type != 'CLIENT')
-                  _dropdown(
-                    'Disponibilidad',
-                    _available,
-                    const [
-                      ('true', 'Disponibles'),
-                      ('false', 'No disponibles'),
-                    ],
-                    (value) {
-                      _available = value;
-                      _filtersChanged();
-                    },
-                  ),
-                if (_hasFilters)
-                  TextButton.icon(
-                    onPressed: _clearFilters,
-                    icon: const Icon(Icons.filter_alt_off_outlined),
-                    label: const Text('Limpiar filtros'),
-                  ),
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: 'ALL', label: Text('Todos')),
+                ButtonSegment(value: 'CLIENT', label: Text('Usuarios')),
+                ButtonSegment(value: 'PROVIDER', label: Text('Prestadores')),
               ],
+              selected: {_type ?? 'ALL'},
+              onSelectionChanged: (selection) {
+                _type = selection.first == 'ALL' ? null : selection.first;
+                if (_type != 'PROVIDER') _available = null;
+                if (_type == 'CLIENT') {
+                  _categoryId = null;
+                }
+                _filtersChanged();
+              },
             ),
+            _dropdown(
+              'Estado',
+              _active,
+              const [('true', 'Activos'), ('false', 'Desactivados')],
+              (value) {
+                _active = value;
+                _filtersChanged();
+              },
+            ),
+            FutureBuilder<List<AdminAccountLocality>>(
+              future: _localities,
+              builder: (context, snapshot) => _dropdown(
+                'Localidad',
+                _localityId,
+                (snapshot.data ?? const [])
+                    .map((item) => (item.id, item.name))
+                    .toList(),
+                (value) {
+                  _localityId = value;
+                  _filtersChanged();
+                },
+              ),
+            ),
+            if (_type != 'CLIENT')
+              FutureBuilder<List<AdminAccountCategory>>(
+                future: _categories,
+                builder: (context, snapshot) => _dropdown(
+                  'Todas las categorías',
+                  _categoryId,
+                  (snapshot.data ?? const [])
+                      .map((item) => (item.id, item.name))
+                      .toList(),
+                  (value) {
+                    _categoryId = value;
+                    _filtersChanged();
+                  },
+                ),
+              ),
+            if (_type == 'PROVIDER')
+              _dropdown(
+                'Disponibilidad',
+                _available,
+                const [('true', 'Disponibles'), ('false', 'No disponibles')],
+                (value) {
+                  _available = value;
+                  _filtersChanged();
+                },
+              ),
+            if (_hasFilters)
+              TextButton.icon(
+                onPressed: _clearFilters,
+                icon: const Icon(Icons.filter_alt_off_outlined),
+                label: const Text('Limpiar filtros'),
+              ),
           ],
         ),
         child: FutureBuilder<AdminAccountPage>(
@@ -384,9 +372,21 @@ class _AccountsPageState extends State<AccountsPage> {
         );
       }
       if (!mounted) return;
+      try {
+        await _refresh();
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'El cambio se guardó, pero no se pudo actualizar la lista.',
+            ),
+          ),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Cambios guardados.')));
-      _refresh();
     } catch (error) {
       _showError(error);
     }
@@ -448,6 +448,19 @@ class _AccountsPageState extends State<AccountsPage> {
         context.read<AdminSession>().csrfToken,
       );
       if (!mounted) return;
+      try {
+        await _refresh();
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'El cambio se guardó, pero no se pudo actualizar la lista.',
+            ),
+          ),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -455,7 +468,6 @@ class _AccountsPageState extends State<AccountsPage> {
           ),
         ),
       );
-      _refresh();
     } catch (error) {
       _showError(error);
     }
@@ -748,6 +760,7 @@ class _AccountProviderEditDialogState
   );
   late final _lastName = TextEditingController(text: widget.provider.lastName);
   late final _phone = TextEditingController(text: widget.provider.phone ?? '');
+  final _reason = TextEditingController();
   late final _bio = TextEditingController(text: widget.provider.bio ?? '');
   late final _experience = TextEditingController(
     text: widget.provider.experienceYears.toString(),
@@ -755,7 +768,7 @@ class _AccountProviderEditDialogState
   late final _minimumPrice = TextEditingController(
     text: widget.provider.minPrice?.toString() ?? '',
   );
-  late String _categoryId = widget.provider.primaryCategory.id;
+  late String? _categoryId = widget.provider.primaryCategory?.id;
   late bool _isMatriculado = widget.provider.isMatriculado;
 
   @override
@@ -763,6 +776,7 @@ class _AccountProviderEditDialogState
     _firstName.dispose();
     _lastName.dispose();
     _phone.dispose();
+    _reason.dispose();
     _bio.dispose();
     _experience.dispose();
     _minimumPrice.dispose();
@@ -837,6 +851,13 @@ class _AccountProviderEditDialogState
                   keyboardType: TextInputType.number,
                   validator: _optionalNonNegativeInteger,
                 ),
+                TextFormField(
+                  controller: _reason,
+                  maxLines: 2,
+                  maxLength: 1000,
+                  decoration: const InputDecoration(labelText: 'Motivo del cambio'),
+                  validator: _required,
+                ),
                 CheckboxListTile(
                   value: _isMatriculado,
                   contentPadding: EdgeInsets.zero,
@@ -876,13 +897,14 @@ class _AccountProviderEditDialogState
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     Navigator.pop(context, <String, Object?>{
+      'reason': _reason.text.trim(),
       'user': {
         'firstName': _firstName.text.trim(),
         'lastName': _lastName.text.trim(),
         'phone': _phone.text.trim(),
       },
       'profile': {
-        'primaryCategoryId': _categoryId,
+        if (_categoryId != null) 'primaryCategoryId': _categoryId,
         'bio': _bio.text.trim().isEmpty ? null : _bio.text.trim(),
         'experienceYears': int.parse(_experience.text),
         'minPrice': _minimumPrice.text.trim().isEmpty
@@ -918,7 +940,9 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
   late Future<AdminReviewPage?> _reviews;
   int _page = 1;
   bool _extendingTrial = false;
+  bool _refreshingTrial = false;
   DateTime? _trialEndsAt;
+  String? _trialRefreshError;
   String? _trialExtensionPayload;
   String? _trialExtensionCommandId;
   @override
@@ -968,7 +992,7 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
                   'Ficha del prestador',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                Text('Rubro: ${provider.primaryCategory.name}'),
+                Text('Rubro: ${provider.primaryCategory?.name ?? 'Sin categoría'}'),
                 Text(
                   'Localidad: ${provider.locality?.name ?? 'Sin localidad'}',
                 ),
@@ -977,6 +1001,22 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
                 ),
                 Text('Inicio del trial: ${_date(provider.trialStartedAt)}'),
                 Text('Vencimiento del trial: ${_date(_trialEndsAt)}'),
+                if (_trialRefreshError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _trialRefreshError!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _refreshingTrial
+                        ? null
+                        : () => _refreshTrial(provider),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Reintentar lectura'),
+                  ),
+                ],
                 if (provider.paidUntil != null)
                   Text('Cobertura paga hasta: ${_date(provider.paidUntil)}'),
                 Align(
@@ -984,6 +1024,7 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
                   child: OutlinedButton.icon(
                     onPressed:
                         _extendingTrial ||
+                            _refreshingTrial ||
                             provider.trialStartedAt == null ||
                             _trialEndsAt == null ||
                             provider.paidUntil != null
@@ -1201,13 +1242,56 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
       if (!mounted) return;
       _trialExtensionPayload = null;
       _trialExtensionCommandId = null;
-      setState(() => _trialEndsAt = newEnd);
+      final refreshed = await _refreshTrial(provider);
+      if (!refreshed) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'El trial se extendió, pero no se pudo actualizar la ficha.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Trial extendido.')));
     } catch (error) {
       _reportError(error);
     } finally {
       if (mounted) setState(() => _extendingTrial = false);
+    }
+  }
+
+  Future<bool> _refreshTrial(AdminProvider provider) async {
+    if (_refreshingTrial) return false;
+    setState(() {
+      _refreshingTrial = true;
+      _trialRefreshError = null;
+    });
+    try {
+      final persisted = await ProvidersRepository(
+        ProvidersRemoteDataSource(widget.api),
+      ).get(provider.id);
+      if (!mounted) return false;
+      setState(() {
+        _trialEndsAt = persisted.trialEndsAt;
+        _refreshingTrial = false;
+      });
+      return true;
+    } catch (error) {
+      if (!mounted) return false;
+      if (error is ApiFailure && error.isUnauthorized) {
+        context.read<AdminSession>().expire();
+      }
+      setState(() {
+        _refreshingTrial = false;
+        _trialRefreshError = error is ApiFailure
+            ? 'No se pudo actualizar el vencimiento del trial: ${error.message}'
+            : 'No se pudo actualizar el vencimiento del trial.';
+      });
+      return false;
     }
   }
 
@@ -1273,7 +1357,27 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
     try {
       await ReviewsRemoteDataSource(widget.api)
           .setVisibility(review.id, target, reason, widget.csrfToken);
-      if (mounted) setState(() => _reviews = _loadReviews());
+      if (!mounted) return;
+      final refreshed = _loadReviews();
+      setState(() => _reviews = refreshed);
+      try {
+        await refreshed;
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'La moderación se guardó, pero no se pudo actualizar las reseñas.',
+            ),
+          ),
+        );
+        return;
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Moderación guardada y actualizada.')),
+        );
+      }
     } catch (error) {
       _reportError(error);
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/admin_theme.dart';
+import 'admin_list_workspace.dart';
 
 /// Responsive administrative data list: a full-width table or labelled records.
 class AdminDataTable extends StatelessWidget {
@@ -20,6 +21,12 @@ class AdminDataTable extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final stacked = constraints.maxWidth < 1120 || columns.length > 6;
+      final availableHeight = AdminListResultsExtent.maybeOf(context);
+      final tableMinHeight = !stacked && availableHeight != null
+          ? (availableHeight - AdminTheme.listPaginationReserveHeight)
+                .clamp(0.0, double.infinity)
+                .toDouble()
+          : null;
       if (stacked) {
         return Column(
           children: [
@@ -31,6 +38,9 @@ class AdminDataTable extends StatelessWidget {
       }
       return Container(
         width: double.infinity,
+        constraints: tableMinHeight == null
+            ? null
+            : BoxConstraints(minHeight: tableMinHeight),
         decoration: BoxDecoration(
           color: AdminTheme.surface,
           borderRadius: BorderRadius.circular(AdminTheme.cornerCard),

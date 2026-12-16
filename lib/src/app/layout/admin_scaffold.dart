@@ -13,36 +13,40 @@ class AdminScaffold extends StatelessWidget {
 
   static const _groups = <_NavigationGroup>[
     _NavigationGroup('Principal', [
-      _NavigationItem('Inicio', '/', Icons.home_outlined),
-    ]),
-    _NavigationGroup('Operaciones', [
-      _NavigationItem('Reportes', '/reports', Icons.flag_outlined),
+      _NavigationItem('Principal', 'Inicio', '/', Icons.home_outlined),
+      _NavigationItem('Principal', 'Pagos', '/payments', Icons.payments_outlined),
     ]),
     _NavigationGroup('Personas', [
       _NavigationItem(
-        'Usuarios y prestadores',
+        'Personas',
+        'Cuentas de usuario',
         '/accounts',
         Icons.people_outline,
       ),
       _NavigationItem(
+        'Personas',
         'Revisión de prestadores',
         '/provider-reviews',
         Icons.fact_check_outlined,
       ),
       _NavigationItem(
-        'Trials y pagos',
-        '/lifecycle-admin',
-        Icons.tune_outlined,
+        'Personas',
+        'Reportes',
+        '/reports',
+        Icons.flag_outlined,
       ),
     ]),
     _NavigationGroup('Gestión', [
-      _NavigationItem('Categorías', '/categories', Icons.category_outlined),
+      _NavigationItem('Gestión', 'Configuración general', '/settings', Icons.settings_outlined),
+      _NavigationItem('Gestión', 'Categorías', '/categories', Icons.category_outlined),
       _NavigationItem(
+        'Gestión',
         'Localidades',
         '/localities',
         Icons.location_city_outlined,
       ),
       _NavigationItem(
+        'Gestión',
         'Membresías',
         '/memberships',
         Icons.card_membership_outlined,
@@ -65,7 +69,14 @@ class AdminScaffold extends StatelessWidget {
     if (compact) {
       return Scaffold(
         backgroundColor: AdminTheme.canvas,
-        appBar: AppBar(title: Text(selected.label, maxLines: 1)),
+        appBar: AppBar(
+          toolbarHeight: AdminTheme.compactAppBarHeight,
+          title: Text(
+            '${selected.section} > ${selected.label}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         drawer: SizedBox(
           width: MediaQuery.sizeOf(context).width.clamp(280.0, 360.0),
           child: _navigationDrawer(
@@ -228,7 +239,7 @@ class _DesktopTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 68,
+    height: AdminTheme.desktopAppBarHeight,
     padding: const EdgeInsets.symmetric(horizontal: 28),
     decoration: const BoxDecoration(
       color: Colors.white,
@@ -236,28 +247,28 @@ class _DesktopTopBar extends StatelessWidget {
     ),
     child: Row(
       children: [
-        Semantics(
-          label: 'Ruta actual',
-          child: Row(
-            children: [
-              TextButton.icon(
-                onPressed: () => context.go('/'),
-                icon: const Icon(Icons.home_outlined, size: 18),
-                label: const Text('Inicio'),
-              ),
-              if (current.path != '/') ...[
+        Expanded(
+          child: Semantics(
+            label: 'Ruta actual',
+            child: Row(
+              children: [
+                Text(current.section),
                 const Icon(Icons.chevron_right, size: 18),
                 const SizedBox(width: 4),
-                Text(
-                  current.label,
-                  style: Theme.of(context).textTheme.titleSmall,
+                Flexible(
+                  child: Text(
+                    current.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
                 ),
               ],
-            ],
+            ),
           ),
         ),
-        const Spacer(),
         if (displayName != null && displayName!.isNotEmpty) ...[
+          const SizedBox(width: 12),
           CircleAvatar(
             radius: 16,
             backgroundColor: Theme.of(context).colorScheme.primaryContainer,
@@ -283,8 +294,9 @@ class _NavigationGroup {
 }
 
 class _NavigationItem {
-  const _NavigationItem(this.label, this.path, this.icon);
+  const _NavigationItem(this.section, this.label, this.path, this.icon);
 
+  final String section;
   final String label;
   final String path;
   final IconData icon;

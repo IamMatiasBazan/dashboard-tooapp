@@ -1,5 +1,7 @@
 # Handoff admin — 2026-12-07
 
+> Actualización 2026-12-14: leer [cierre transversal](../../../api-tooapp/docs/session-2026-12-14.md) y [handoff 007](../007-unify-admin-screens/handoff.md). Las lecturas de selfie y matrícula desde Revisión permanecen. Queda aceptación en dashboard con el backend y almacenamiento del entorno elegido.
+
 > Actualización tras implementar: [implementation-2026-12-07.md](implementation-2026-12-07.md). A007–A011 aplicadas en código, formato/análisis sin errores/warnings; A012/A013 pendientes. Las observaciones arquitectónicas inferiores describen el diagnóstico previo; ya existen repository/controller/modelos y selector de prestador/fecha.
 
 Incremento autorizado junto con integración mobile. Feature activa 002-lifecycle-admin; 001-admin-dashboard conserva historial y tareas pendientes. Referencia backend: [sesión API](../../../api-tooapp/specs/013-lifecycle-mvp/session-2026-12-07.md).

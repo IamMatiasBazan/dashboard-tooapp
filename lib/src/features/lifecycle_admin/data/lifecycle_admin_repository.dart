@@ -16,6 +16,11 @@ class LifecycleAdminRepository {
       body: settings.command(command, reason),
     ),
   );
+  Future<void> saveCategoryLimit(int limit, String command, String reason) async {
+    await _api.patchData('/admin/settings', body: {
+      'commandId': command, 'maxSecondaryCategories': limit, 'reason': reason,
+    });
+  }
   Future<LifecyclePaymentPage> payments(int page) async =>
       LifecyclePaymentPage.fromJson(
         await _api.getData(

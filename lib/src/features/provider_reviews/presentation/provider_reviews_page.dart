@@ -30,7 +30,20 @@ class _ProviderReviewsPageState extends State<ProviderReviewsPage> {
     _reviews = _repository.list();
   }
 
-  void _refresh() => setState(() => _reviews = _repository.list(page: _page));
+  Future<void> _refresh() async {
+    final loading = _repository.list(page: _page);
+    setState(() => _reviews = loading);
+    await loading;
+  }
+
+  void _showSavedRefreshError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('La decisión se guardó, pero no se pudo actualizar la lista.'),
+      ),
+    );
+  }
 
   void _showError(Object error) {
     if (!mounted) return;
@@ -51,17 +64,13 @@ class _ProviderReviewsPageState extends State<ProviderReviewsPage> {
   @override
   Widget build(BuildContext context) => AdminListPage(
     title: 'Solicitudes de revisión',
+    onRefresh: _refresh,
     children: [
       AdminPageHeader(
         section: 'Personas',
         title: 'Revisión de prestadores',
         description: 'Verificá identidad y perfil antes de habilitar el primer período de prueba.',
         icon: Icons.fact_check_outlined,
-        trailing: OutlinedButton.icon(
-          onPressed: _refresh,
-          icon: const Icon(Icons.refresh),
-          label: const Text('Actualizar'),
-        ),
       ),
       const SizedBox(height: 24),
       FutureBuilder<ProviderReviewPage>(
@@ -159,6 +168,7 @@ class _ProviderReviewsPageState extends State<ProviderReviewsPage> {
           repository: _repository,
           onError: _showError,
           onDecided: _refresh,
+          onRefreshFailed: _showSavedRefreshError,
         ),
       );
     } catch (error) {
@@ -174,12 +184,14 @@ class _ProviderReviewDialog extends StatefulWidget {
     required this.repository,
     required this.onError,
     required this.onDecided,
+    required this.onRefreshFailed,
   });
   final ProviderReviewItem item;
   final ProviderReviewDetail detail;
   final ProviderReviewsRepository repository;
   final void Function(Object) onError;
-  final VoidCallback onDecided;
+  final Future<void> Function() onDecided;
+  final VoidCallback onRefreshFailed;
   @override
   State<_ProviderReviewDialog> createState() => _ProviderReviewDialogState();
 }
@@ -187,10 +199,19 @@ class _ProviderReviewDialog extends StatefulWidget {
 class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
   final _reason = TextEditingController();
   bool _busy = false;
+  bool _avatarRefreshAttempted = false;
+  late ProviderReviewDetail _detail;
   String? _licenseUrl;
   String? _commandId;
   String? _commandPayload;
-  List<ReviewHistoryEntry> get _history => widget.detail.history;
+
+  @override
+  void initState() {
+    super.initState();
+    _detail = widget.detail;
+  }
+
+  List<ReviewHistoryEntry> get _history => _detail.history;
   @override
   void dispose() {
     _reason.dispose();
@@ -199,9 +220,9 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final identity = widget.detail.identity;
-    final profile = widget.detail.profile;
-    final avatarUrl = widget.detail.avatarUrl;
+    final identity = _detail.identity;
+    final profile = _detail.profile;
+    final avatarUrl = _detail.avatarUrl;
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(
@@ -218,10 +239,16 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
                       borderRadius: BorderRadius.circular(12),
                       child: Image.network(
                         avatarUrl,
+                        key: ValueKey(avatarUrl),
                         height: 220,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) =>
-                            const Text('No se pudo cargar la selfie temporal.'),
+                        errorBuilder: (_, _, _) => _avatarRefreshAttempted
+                            ? const Text('No se pudo cargar la selfie temporal.')
+                            : TextButton.icon(
+                                onPressed: _refreshAvatar,
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('Actualizar selfie temporal'),
+                              ),
                       ),
                     ),
                   ),
@@ -234,13 +261,16 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
                 ),
                 _line('DNI', identity.dni),
                 _line('Email', identity.email),
+                _line('Cuenta de usuario', widget.item.userId),
                 _line('Teléfono', identity.phone),
                 _line(
                   'Domicilio declarado',
                   '${identity.documentAddress ?? ''}, ${identity.documentLocality ?? ''}',
                 ),
                 _section('Perfil profesional'),
-                _line('Categoría', widget.item.category),
+                _line('Categoría principal', _detail.primaryCategoryName ?? widget.item.category),
+                if (_detail.primaryCategoryStatus == 'PENDING')
+                  _line('Estado de categoría', 'Pendiente de moderación'),
                 _line('Descripción', profile.bio),
                 _line(
                   'Experiencia',
@@ -265,10 +295,10 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
                       child: const Text('Abrir documento (enlace temporal)'),
                     ),
                 ],
-                if (widget.detail.missingFields.isNotEmpty)
+                if (_detail.missingFields.isNotEmpty)
                   _line(
                     'Requisitos incompletos',
-                    widget.detail.missingFields.join(', '),
+                    _detail.missingFields.join(', '),
                   ),
                 if (_history.isNotEmpty) ...[
                   _section('Historial de revisión'),
@@ -302,7 +332,7 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
             child: const Text('Pedir correcciones'),
           ),
           FilledButton(
-            onPressed: _busy || widget.detail.missingFields.isNotEmpty
+            onPressed: _busy || _detail.missingFields.isNotEmpty
                 ? null
                 : () => _decide(true),
             child: _busy
@@ -316,6 +346,22 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
         ],
       ),
     );
+  }
+
+  Future<void> _refreshAvatar() async {
+    setState(() {
+      _busy = true;
+      _avatarRefreshAttempted = true;
+    });
+    try {
+      final refreshed = await widget.repository.detail(widget.item.id);
+      if (!mounted) return;
+      setState(() => _detail = refreshed);
+    } catch (error) {
+      if (mounted) widget.onError(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _showLicense() async {
@@ -340,7 +386,7 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
   }
 
   Future<void> _decide(bool approve) async {
-    final submittedAt = widget.detail.submittedAt;
+    final submittedAt = _detail.submittedAt;
     if (submittedAt == null || (!approve && _reason.text.trim().isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -392,16 +438,24 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
         reason: _reason.text.trim(),
         commandId: _commandId!,
       );
-      if (mounted) {
-        widget.onDecided();
+      if (!mounted) return;
+      try {
+        await widget.onDecided();
+      } catch (_) {
+        if (!mounted) return;
         Navigator.pop(context);
+        widget.onRefreshFailed();
+        return;
       }
+      if (mounted) Navigator.pop(context);
     } catch (error) {
       if (mounted) {
         setState(() => _busy = false);
         widget.onError(error);
         if (error is ApiFailure && error.isConflict) {
-          widget.onDecided();
+          try {
+            await widget.onDecided();
+          } catch (_) {}
           Navigator.pop(context);
         }
       }

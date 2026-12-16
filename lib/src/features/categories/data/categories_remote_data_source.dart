@@ -67,6 +67,10 @@ class CategoriesRemoteDataSource {
     );
   }
 
+  Future<void> moderate(String id, String status) async {
+    await _api.patchData('/admin/categories/$id', body: {'status': status});
+  }
+
   Future<void> setStatus(
     String id, {
     required bool isActive,
