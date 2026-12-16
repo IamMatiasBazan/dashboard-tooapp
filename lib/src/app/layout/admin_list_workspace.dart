@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/admin_theme.dart';
 import 'admin_page_header.dart';
@@ -57,14 +57,14 @@ class AdminListWorkspace extends StatelessWidget {
                       const SizedBox(width: AdminTheme.space12),
                     if (filters == null && toolbarTrailing != null)
                       const Spacer(),
-                    if (toolbarTrailing != null) toolbarTrailing!,
+                    ?toolbarTrailing,
                   ],
                 );
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (search != null) search!,
+                  ?search,
                   if (search != null &&
                       (filters != null || toolbarTrailing != null))
                     const SizedBox(height: AdminTheme.space12),
@@ -76,7 +76,7 @@ class AdminListWorkspace extends StatelessWidget {
                         if (filters != null) Expanded(child: filters!),
                         if (filters != null && toolbarTrailing != null)
                           const SizedBox(width: AdminTheme.space12),
-                        if (toolbarTrailing != null) toolbarTrailing!,
+                        ?toolbarTrailing,
                       ],
                     ),
                 ],

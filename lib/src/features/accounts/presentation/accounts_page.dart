@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/admin_theme.dart';
 
@@ -385,6 +385,7 @@ class _AccountsPageState extends State<AccountsPage> {
         );
         return;
       }
+      if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Cambios guardados.')));
     } catch (error) {
@@ -461,6 +462,7 @@ class _AccountsPageState extends State<AccountsPage> {
         );
         return;
       }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -855,7 +857,9 @@ class _AccountProviderEditDialogState
                   controller: _reason,
                   maxLines: 2,
                   maxLength: 1000,
-                  decoration: const InputDecoration(labelText: 'Motivo del cambio'),
+                  decoration: const InputDecoration(
+                    labelText: 'Motivo del cambio',
+                  ),
                   validator: _required,
                 ),
                 CheckboxListTile(
@@ -992,7 +996,9 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
                   'Ficha del prestador',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                Text('Rubro: ${provider.primaryCategory?.name ?? 'Sin categoría'}'),
+                Text(
+                  'Rubro: ${provider.primaryCategory?.name ?? 'Sin categoría'}',
+                ),
                 Text(
                   'Localidad: ${provider.locality?.name ?? 'Sin localidad'}',
                 ),
@@ -1044,15 +1050,18 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
                 FutureBuilder<AdminProviderAvailability?>(
                   future: _availability,
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting)
+                    if (snapshot.connectionState == ConnectionState.waiting) {
                       return const LinearProgressIndicator();
-                    if (snapshot.hasError)
+                    }
+                    if (snapshot.hasError) {
                       return Text(
                         'No se pudo cargar la disponibilidad: ${snapshot.error}',
                       );
+                    }
                     final value = snapshot.data;
-                    if (value == null)
+                    if (value == null) {
                       return const Text('Sin datos de disponibilidad.');
+                    }
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1076,15 +1085,18 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
                 FutureBuilder<AdminReviewPage?>(
                   future: _reviews,
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting)
+                    if (snapshot.connectionState == ConnectionState.waiting) {
                       return const LinearProgressIndicator();
-                    if (snapshot.hasError)
+                    }
+                    if (snapshot.hasError) {
                       return Text(
                         'No se pudieron cargar las reseñas: ${snapshot.error}',
                       );
+                    }
                     final page = snapshot.data;
-                    if (page == null || page.items.isEmpty)
+                    if (page == null || page.items.isEmpty) {
                       return const Text('Todavía no recibió reseñas.');
+                    }
                     return Column(
                       children: [
                         for (final review in page.items)
@@ -1255,6 +1267,7 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
         }
         return;
       }
+      if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Trial extendido.')));
     } catch (error) {
@@ -1385,8 +1398,9 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
 
   void _reportError(Object error) {
     if (!mounted) return;
-    if (error is ApiFailure && error.isUnauthorized)
+    if (error is ApiFailure && error.isUnauthorized) {
       context.read<AdminSession>().expire();
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -1431,8 +1445,9 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       ),
       FilledButton(
         onPressed: () {
-          if (_controller.text.trim().isNotEmpty)
+          if (_controller.text.trim().isNotEmpty) {
             Navigator.pop(context, _controller.text.trim());
+          }
         },
         child: const Text('Confirmar'),
       ),

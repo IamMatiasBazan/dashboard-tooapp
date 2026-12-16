@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:provider/provider.dart';
 
@@ -104,6 +104,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         );
         return;
       }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -164,6 +165,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         );
         return;
       }
+      if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Estado actualizado.')));
     } on ApiFailure catch (error) {
@@ -197,9 +199,13 @@ class _CategoriesPageState extends State<CategoriesPage> {
       try {
         await _refresh();
       } catch (_) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Cambio guardado. No se pudo actualizar el catálogo.')),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Cambio guardado. No se pudo actualizar el catálogo.'),
+            ),
+          );
+        }
       }
     } on ApiFailure catch (error) {
       if (!mounted) return;
@@ -298,6 +304,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         );
         return;
       }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

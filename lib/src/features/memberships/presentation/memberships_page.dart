@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:provider/provider.dart';
 
@@ -80,8 +80,9 @@ class _MembershipsPageState extends State<MembershipsPage> {
           final tiers = snapshot.requireData.tiers
               .where((tier) => !tier.isArchived)
               .toList();
-          if (tiers.isEmpty)
+          if (tiers.isEmpty) {
             return const _Message(text: 'No hay niveles activos.');
+          }
           return AdminDataTable(
             columns: const [
               DataColumn(label: Text('Membresía')),

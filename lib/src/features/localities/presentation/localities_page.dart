@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-
+import 'package:material_ui/material_ui.dart';
 
 import 'package:provider/provider.dart';
 
@@ -46,19 +45,21 @@ class _LocalitiesPageState extends State<LocalitiesPage> {
       FutureBuilder<List<AdminLocality>>(
         future: _localities,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting)
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(40),
                 child: CircularProgressIndicator(),
               ),
             );
+          }
           if (snapshot.hasError) {
             if (snapshot.error is ApiFailure &&
-                (snapshot.error! as ApiFailure).isUnauthorized)
+                (snapshot.error! as ApiFailure).isUnauthorized) {
               WidgetsBinding.instance.addPostFrameCallback(
                 (_) => context.read<AdminSession>().expire(),
               );
+            }
             return _LocalityMessage(
               snapshot.error is ApiFailure
                   ? (snapshot.error! as ApiFailure).message
@@ -67,8 +68,9 @@ class _LocalitiesPageState extends State<LocalitiesPage> {
             );
           }
           final items = snapshot.requireData;
-          if (items.isEmpty)
+          if (items.isEmpty) {
             return const _LocalityMessage('No hay localidades habilitadas.');
+          }
           return AdminDataTable(
             columns: const [
               DataColumn(label: Text('Localidad')),

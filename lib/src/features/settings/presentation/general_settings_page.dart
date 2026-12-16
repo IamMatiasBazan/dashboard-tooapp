@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/admin_theme.dart';
 import '../../memberships/presentation/trial_settings_section.dart';
