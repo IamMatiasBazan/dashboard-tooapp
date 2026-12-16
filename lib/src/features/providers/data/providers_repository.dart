@@ -5,9 +5,6 @@ class ProvidersRepository {
   const ProvidersRepository(this._remote);
   final ProvidersRemoteDataSource _remote;
 
-  Future<AdminProviderPage> list(AdminProviderFilters filters) =>
-      _remote.list(filters);
-  Future<AdminProviderFiltersData> filters() => _remote.filters();
   Future<AdminProvider> get(String id) => _remote.get(id);
   Future<AdminProvider> update(
     String id,

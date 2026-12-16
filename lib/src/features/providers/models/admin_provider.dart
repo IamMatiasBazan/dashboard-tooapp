@@ -9,7 +9,6 @@ class AdminProviderLocality {
         name: json['name']! as String,
       );
 }
-
 class AdminProviderCategory {
   const AdminProviderCategory({required this.id, required this.name});
   final String id;
@@ -59,7 +58,7 @@ class AdminProvider {
   final String? email;
   final bool isAccountActive;
   final bool isAvailable;
-  final AdminProviderCategory primaryCategory;
+  final AdminProviderCategory? primaryCategory;
   final List<AdminProviderCategory> secondaryCategories;
   final AdminProviderLocality? locality;
   final String? bio;
@@ -81,7 +80,7 @@ class AdminProvider {
 
   factory AdminProvider.fromJson(Map<String, Object?> json) {
     final user = json['user']! as Map<String, Object?>;
-    final primary = json['primaryCategory']! as Map<String, Object?>;
+    final primary = json['primaryCategory'];
     final rawLocality = user['locality'];
     final secondary = json['secondaryCategories'] as List<Object?>? ?? const [];
     final rawTier = json['membershipTier'];
@@ -94,7 +93,7 @@ class AdminProvider {
       email: user['email'] as String?,
       isAccountActive: user['isAccountActive']! as bool,
       isAvailable: json['isAvailable']! as bool,
-      primaryCategory: AdminProviderCategory.fromJson(primary),
+      primaryCategory: primary is Map<String, Object?> ? AdminProviderCategory.fromJson(primary) : null,
       secondaryCategories: secondary
           .whereType<Map<String, Object?>>()
           .map(
@@ -147,47 +146,4 @@ class AdminPortfolioImage {
         isVisible: !(json['isHidden']! as bool),
         createdAt: DateTime.tryParse(json['createdAt'] as String? ?? ''),
       );
-}
-
-class AdminProviderFilters {
-  const AdminProviderFilters({
-    this.search,
-    this.categoryId,
-    this.localityId,
-    this.page = 1,
-    this.limit = 20,
-  });
-  final String? search;
-  final String? categoryId;
-  final String? localityId;
-  final int page;
-  final int limit;
-
-  Map<String, Object?> toQuery() => {
-    if (search != null && search!.trim().isNotEmpty) 'q': search!.trim(),
-    if (categoryId != null) 'categoryId': categoryId,
-    if (localityId != null) 'localityId': localityId,
-    'page': page,
-    'limit': limit,
-  };
-}
-
-class AdminProviderPage {
-  const AdminProviderPage({
-    required this.items,
-    required this.total,
-    required this.totalPages,
-  });
-  final List<AdminProvider> items;
-  final int total;
-  final int totalPages;
-}
-
-class AdminProviderFiltersData {
-  const AdminProviderFiltersData({
-    required this.categories,
-    required this.localities,
-  });
-  final List<AdminProviderCategory> categories;
-  final List<AdminProviderLocality> localities;
 }

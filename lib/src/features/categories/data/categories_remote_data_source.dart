@@ -13,14 +13,16 @@ class CategoriesRemoteDataSource {
     var categories = rawItems
         .map(AdminCategory.fromJson)
         .toList(growable: false);
-    if (filters.status != null)
+    if (filters.status != null) {
       categories = categories
           .where((item) => item.status == filters.status)
           .toList(growable: false);
-    if (filters.active != null)
+    }
+    if (filters.active != null) {
       categories = categories
           .where((item) => item.isActive == filters.active)
           .toList(growable: false);
+    }
     if (filters.search?.trim().isNotEmpty == true) {
       final query = filters.search!.trim().toLowerCase();
       categories = categories
@@ -65,6 +67,10 @@ class CategoriesRemoteDataSource {
       body: {'name': name, 'iconUrl': iconUrl},
       csrfToken: csrfToken,
     );
+  }
+
+  Future<void> moderate(String id, String status) async {
+    await _api.patchData('/admin/categories/$id', body: {'status': status});
   }
 
   Future<void> setStatus(

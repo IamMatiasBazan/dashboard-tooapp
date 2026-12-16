@@ -5,44 +5,6 @@ class ProvidersRemoteDataSource {
   const ProvidersRemoteDataSource(this._api);
   final ApiClient _api;
 
-  Future<AdminProviderPage> list(AdminProviderFilters filters) async {
-    final response = await _api.dio.get<Object?>(
-      '/admin/providers',
-      queryParameters: filters.toQuery(),
-    );
-    final body = response.data;
-    if (body is! Map<String, Object?> || body['data'] is! List<Object?>) {
-      throw const ApiFailure(
-        null,
-        'La respuesta de prestadores no tiene el formato esperado.',
-      );
-    }
-    return AdminProviderPage(
-      items: (body['data']! as List<Object?>)
-          .whereType<Map<String, Object?>>()
-          .map(AdminProvider.fromJson)
-          .toList(growable: false),
-      total: body['total'] as int? ?? 0,
-      totalPages: ((body['total'] as int? ?? 0) / filters.limit).ceil(),
-    );
-  }
-
-  Future<AdminProviderFiltersData> filters() async {
-    final categories = await _api.getList(
-      '/admin/categories',
-      query: const {'active': 'true'},
-    );
-    final localities = await _api.getList('/localities');
-    return AdminProviderFiltersData(
-      categories: categories
-          .map(AdminProviderCategory.fromJson)
-          .toList(growable: false),
-      localities: localities
-          .map(AdminProviderLocality.fromJson)
-          .toList(growable: false),
-    );
-  }
-
   Future<AdminProvider> get(String id) async =>
       AdminProvider.fromJson(await _api.getData('/admin/providers/$id'));
 
@@ -54,6 +16,7 @@ class ProvidersRemoteDataSource {
     await _api.patchData(
       '/admin/providers/$id',
       body: {
+        'reason': changes['reason'],
         if (changes['user'] is Map<String, Object?>) 'user': changes['user'],
         if (changes['profile'] is Map<String, Object?>)
           'providerProfile': changes['profile'],

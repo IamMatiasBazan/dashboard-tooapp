@@ -6,7 +6,6 @@ class AdminLocality {
   factory AdminLocality.fromJson(Map<String, Object?> json) =>
       AdminLocality(id: json['id']! as String, name: json['name']! as String);
 }
-
 class AdminUser {
   const AdminUser({
     required this.id,
@@ -47,39 +46,4 @@ class AdminUser {
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? ''),
     );
   }
-}
-
-class AdminUserFilters {
-  const AdminUserFilters({
-    this.search,
-    this.active,
-    this.page = 1,
-    this.limit = 20,
-  });
-  final String? search;
-  final bool? active;
-  final int page;
-  final int limit;
-
-  Map<String, Object?> toQuery() => {
-    if (search != null && search!.trim().isNotEmpty) 'q': search!.trim(),
-    if (active != null) 'isAccountActive': active.toString(),
-    'page': page,
-    'limit': limit,
-  };
-}
-
-class AdminUserPage {
-  const AdminUserPage({
-    required this.items,
-    required this.page,
-    required this.limit,
-    required this.total,
-    required this.totalPages,
-  });
-  final List<AdminUser> items;
-  final int page;
-  final int limit;
-  final int total;
-  final int totalPages;
 }

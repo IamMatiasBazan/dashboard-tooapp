@@ -5,7 +5,7 @@ import 'package:dashboard_tooapp/src/features/categories/presentation/categories
 import '../../../support/fake_api.dart';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -81,7 +81,7 @@ void main() {
       find.text('No hay categorías que coincidan con estos filtros.'),
       findsOneWidget,
     );
-    expect(requests, hasLength(3));
+    expect(requests, hasLength(2));
   });
 
   testWidgets('creates a category only after form validation', (tester) async {
@@ -185,18 +185,17 @@ void main() {
       });
 
       await _pumpCategories(tester, api);
-      final dropdowns = find.byType(DropdownButton<String>);
-      await tester.ensureVisible(dropdowns.first);
-      await tester.tap(dropdowns.first);
+      final actions = find.byType(PopupMenuButton<String>).first;
+      await tester.ensureVisible(actions);
+      await tester.tap(actions);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Plomería').last);
+      await tester.tap(find.text('Unificar con otra categoría'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(dropdowns.last);
-      await tester.tap(dropdowns.last);
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Construcción').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Unificar'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Continuar'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Plomería'), findsWidgets);
       expect(find.textContaining('Construcción'), findsWidgets);
@@ -204,7 +203,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(requests.where((request) => request.method == 'POST'), isEmpty);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Unificar'));
+      await tester.tap(actions);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unificar con otra categoría'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Construcción').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Continuar'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Confirmar'));
       await tester.pumpAndSettle();

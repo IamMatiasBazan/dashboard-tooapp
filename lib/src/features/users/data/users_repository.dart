@@ -5,7 +5,6 @@ class UsersRepository {
   const UsersRepository(this._remote);
   final UsersRemoteDataSource _remote;
 
-  Future<AdminUserPage> list(AdminUserFilters filters) => _remote.list(filters);
   Future<List<AdminLocality>> localities() => _remote.localities();
   Future<Map<String, Object?>> update(
     String id,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 abstract final class AdminTheme {
   static const brand = Color(0xFF0875CE);
@@ -18,6 +18,12 @@ abstract final class AdminTheme {
   static const fieldWidth = 320.0;
   static const sectionSpacing = 24.0;
   static const desktopBreakpoint = 900.0;
+  static const compactAppBarHeight = 56.0;
+  static const desktopAppBarHeight = 68.0;
+  static const listSearchMaxWidth = 360.0;
+  static const listPaginationReserveHeight = 48.0;
+  static const pageVerticalPaddingTop = 24.0;
+  static const pageVerticalPaddingBottom = 32.0;
   static const textPrimary = Color(0xFF171719);
   static const textMuted = Color(0xFF626269);
   static const destructive = Color(0xFFB42318);
@@ -39,7 +45,12 @@ abstract final class AdminTheme {
         : width < 1200
         ? 24.0
         : 32.0;
-    return EdgeInsets.fromLTRB(horizontal, 24, horizontal, 32);
+    return EdgeInsets.fromLTRB(
+      horizontal,
+      pageVerticalPaddingTop,
+      horizontal,
+      pageVerticalPaddingBottom,
+    );
   }
 
   static ThemeData get data => ThemeData(

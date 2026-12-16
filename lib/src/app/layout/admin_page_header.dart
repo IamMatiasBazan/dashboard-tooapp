@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A compact page heading that keeps the current section and primary action clear.
 class AdminPageHeader extends StatelessWidget {

@@ -19,20 +19,4 @@ void main() {
     expect(user.locality?.name, 'Buenos Aires');
     expect(user.isAccountActive, isTrue);
   });
-
-  test('serializes only approved list filters', () {
-    final query = AdminUserFilters(
-      search: '  Ada  ',
-      active: false,
-      page: 2,
-      limit: 10,
-    ).toQuery();
-
-    expect(query, {
-      'q': 'Ada',
-      'isAccountActive': 'false',
-      'page': 2,
-      'limit': 10,
-    });
-  });
 }

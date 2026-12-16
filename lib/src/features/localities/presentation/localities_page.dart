@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-
+import 'package:material_ui/material_ui.dart';
 
 import 'package:provider/provider.dart';
 
@@ -34,35 +33,33 @@ class _LocalitiesPageState extends State<LocalitiesPage> {
   @override
   Widget build(BuildContext context) => AdminListPage(
     title: 'Localidades habilitadas',
+    onRefresh: _refresh,
     children: [
       AdminPageHeader(
         section: 'Gestión',
         title: 'Localidades',
         description: 'Localidades habilitadas para operar en TooApp.',
         icon: Icons.location_city_outlined,
-        trailing: IconButton.filledTonal(
-          tooltip: 'Actualizar',
-          onPressed: _refresh,
-          icon: const Icon(Icons.refresh),
-        ),
       ),
       const SizedBox(height: 24),
       FutureBuilder<List<AdminLocality>>(
         future: _localities,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting)
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(40),
                 child: CircularProgressIndicator(),
               ),
             );
+          }
           if (snapshot.hasError) {
             if (snapshot.error is ApiFailure &&
-                (snapshot.error! as ApiFailure).isUnauthorized)
+                (snapshot.error! as ApiFailure).isUnauthorized) {
               WidgetsBinding.instance.addPostFrameCallback(
                 (_) => context.read<AdminSession>().expire(),
               );
+            }
             return _LocalityMessage(
               snapshot.error is ApiFailure
                   ? (snapshot.error! as ApiFailure).message
@@ -71,8 +68,9 @@ class _LocalitiesPageState extends State<LocalitiesPage> {
             );
           }
           final items = snapshot.requireData;
-          if (items.isEmpty)
+          if (items.isEmpty) {
             return const _LocalityMessage('No hay localidades habilitadas.');
+          }
           return AdminDataTable(
             columns: const [
               DataColumn(label: Text('Localidad')),

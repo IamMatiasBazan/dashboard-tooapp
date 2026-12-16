@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_page_header.dart';
 import '../../../app/layout/admin_list_workspace.dart';
 import '../../../app/layout/admin_form_layout.dart';
-import '../../../app/layout/admin_filter_panel.dart';
 import '../../../app/layout/admin_data_table.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_controller.dart';
@@ -22,8 +21,6 @@ class CategoriesPage extends StatefulWidget {
 class _CategoriesPageState extends State<CategoriesPage> {
   String? _status;
   String? _active;
-  String? _source;
-  String? _target;
   final _searchController = TextEditingController();
   int _page = 1;
   late CategoriesRepository _repository;
@@ -56,16 +53,17 @@ class _CategoriesPageState extends State<CategoriesPage> {
           page: _page,
         ),
       ),
-      _repository.list(const CategoryFilters(status: 'PENDING', limit: 100)),
       _repository.list(const CategoryFilters(status: 'APPROVED', limit: 100)),
     ]);
-    return _CategoryView(results[0], results[1].items, results[2].items);
+    return _CategoryView(results[0], results[1].items);
   }
 
-  void _refresh() {
+  Future<void> _refresh() async {
+    final loading = _load();
     setState(() {
-      _categories = _load();
+      _categories = loading;
     });
+    await loading;
   }
 
   Future<void> _editDialog([AdminCategory? category]) async {
@@ -91,6 +89,22 @@ class _CategoriesPageState extends State<CategoriesPage> {
         );
       }
       if (!mounted) return;
+      try {
+        await _refresh();
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              category == null
+                  ? 'La categoría se guardó, pero no se pudo actualizar la lista.'
+                  : 'La categoría se actualizó, pero no se pudo actualizar la lista.',
+            ),
+          ),
+        );
+        return;
+      }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -100,7 +114,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
           ),
         ),
       );
-      _refresh();
     } on ApiFailure catch (error) {
       if (error.isUnauthorized && mounted) {
         context.read<AdminSession>().expire();
@@ -141,9 +154,164 @@ class _CategoriesPageState extends State<CategoriesPage> {
         csrfToken: context.read<AdminSession>().csrfToken,
       );
       if (!mounted) return;
+      try {
+        await _refresh();
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('El cambio se guardó, pero no se pudo actualizar la lista.'),
+          ),
+        );
+        return;
+      }
+      if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Estado actualizado.')));
-      _refresh();
+    } on ApiFailure catch (error) {
+      if (error.isUnauthorized && mounted) {
+        context.read<AdminSession>().expire();
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    }
+  }
+
+  Future<void> _moderate(AdminCategory category, String status) async {
+    final label = status == 'APPROVED' ? 'aprobar' : 'rechazar';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Confirmar $label'),
+        content: Text('¿Querés $label «${category.name}»? Revisá los perfiles asociados antes de rechazarla.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirmar')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await CategoriesRemoteDataSource(context.read<ApiClient>()).moderate(category.id, status);
+      if (!mounted) return;
+      try {
+        await _refresh();
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Cambio guardado. No se pudo actualizar el catálogo.'),
+            ),
+          );
+        }
+      }
+    } on ApiFailure catch (error) {
+      if (!mounted) return;
+      if (error.isUnauthorized) context.read<AdminSession>().expire();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
+  Future<void> _unifyCategory(
+    AdminCategory source,
+    List<AdminCategory> approved,
+  ) async {
+    String? targetId;
+    final selectedTarget = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Unificar «${source.name}»'),
+          content: SizedBox(
+            width: 420,
+            child: DropdownButtonFormField<String>(
+              key: ValueKey(targetId),
+              initialValue: targetId,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Categoría aprobada de destino',
+              ),
+              items: [
+                for (final category in approved)
+                  DropdownMenuItem(
+                    value: category.id,
+                    child: Text(category.name),
+                  ),
+              ],
+              onChanged: (value) => setDialogState(() => targetId = value),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: targetId == null
+                  ? null
+                  : () => Navigator.pop(context, targetId),
+              child: const Text('Continuar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (selectedTarget == null || !mounted) return;
+
+    final destination = approved.firstWhere(
+      (category) => category.id == selectedTarget,
+    );
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmar unificación'),
+        content: Text(
+          'Se reasignarán las referencias de «${source.name}» a «${destination.name}». La categoría de origen dejará de estar disponible. ¿Continuar?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirmar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final result = await _repository.unify(
+        source.id,
+        selectedTarget,
+        csrfToken: context.read<AdminSession>().csrfToken,
+      );
+      if (!mounted) return;
+      try {
+        await _refresh();
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'La unificación se guardó, pero no se pudo actualizar el catálogo.',
+            ),
+          ),
+        );
+        return;
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unificación confirmada. ${result['updatedProvidersCount'] ?? 0} prestadores afectados.',
+          ),
+        ),
+      );
     } on ApiFailure catch (error) {
       if (error.isUnauthorized && mounted) {
         context.read<AdminSession>().expire();
@@ -158,126 +326,93 @@ class _CategoriesPageState extends State<CategoriesPage> {
   @override
   Widget build(BuildContext context) => AdminListPage(
     title: 'Catálogo de categorías',
+    onRefresh: _refresh,
+    search: TextField(
+      controller: _searchController,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        labelText: 'Buscar categoría',
+        hintText: 'Nombre de la categoría',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: _searchController.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Limpiar búsqueda',
+                onPressed: () {
+                  _searchController.clear();
+                  _page = 1;
+                  _refresh();
+                },
+                icon: const Icon(Icons.close),
+              ),
+      ),
+      onChanged: (_) => setState(() {}),
+      onSubmitted: (_) {
+        _page = 1;
+        _refresh();
+      },
+    ),
+    filters: Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        AdminFilterSelect<String>(
+          value: _status,
+          hint: const Text('Estado'),
+          items: const [
+            DropdownMenuItem(value: null, child: Text('Estado')),
+            DropdownMenuItem(value: 'PENDING', child: Text('Pendiente')),
+            DropdownMenuItem(value: 'APPROVED', child: Text('Aprobada')),
+            DropdownMenuItem(value: 'REJECTED', child: Text('Rechazada')),
+          ],
+          onChanged: (value) => setState(() {
+            _status = value;
+            _page = 1;
+            _categories = _load();
+          }),
+        ),
+        AdminFilterSelect<String>(
+          value: _active,
+          hint: const Text('Toda actividad'),
+          items: const [
+            DropdownMenuItem(value: null, child: Text('Toda actividad')),
+            DropdownMenuItem(value: 'true', child: Text('Activas')),
+            DropdownMenuItem(value: 'false', child: Text('Inactivas')),
+          ],
+          onChanged: (value) => setState(() {
+            _active = value;
+            _page = 1;
+            _categories = _load();
+          }),
+        ),
+        if (_status != null ||
+            _active != null ||
+            _searchController.text.isNotEmpty)
+          TextButton.icon(
+            onPressed: () {
+              _status = null;
+              _active = null;
+              _searchController.clear();
+              _page = 1;
+              _refresh();
+            },
+            icon: const Icon(Icons.filter_alt_off_outlined),
+            label: const Text('Limpiar filtros'),
+          ),
+      ],
+    ),
     children: [
       AdminPageHeader(
         section: 'Gestión',
         title: 'Categorías',
         description: 'Organiza y revisa el catálogo de categorías.',
         icon: Icons.category_outlined,
-        trailing: FilledButton.icon(
+        trailing: AdminCreateButton(
+          label: 'Nueva categoría',
           onPressed: () => _editDialog(),
-          icon: const Icon(Icons.add),
-          label: const Text('Nueva categoría'),
         ),
       ),
       const SizedBox(height: 24),
-      AdminFilterPanel(
-        title: 'Buscar y filtrar categorías',
-        description:
-            'Ajusta los resultados por nombre, aprobación y actividad.',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                SizedBox(
-                  width: 320,
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      labelText: 'Buscar categoría',
-                      hintText: 'Nombre de la categoría',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _searchController.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Limpiar búsqueda',
-                              onPressed: () {
-                                _searchController.clear();
-                                _page = 1;
-                                _refresh();
-                              },
-                              icon: const Icon(Icons.close),
-                            ),
-                    ),
-                    textInputAction: TextInputAction.search,
-                    onChanged: (_) => setState(() {}),
-                    onSubmitted: (_) {
-                      _page = 1;
-                      _refresh();
-                    },
-                  ),
-                ),
-                AdminFilterSelect<String>(
-                  value: _status,
-                  hint: const Text('Estado'),
-                  items: const [
-                    DropdownMenuItem(value: null, child: Text('Estado')),
-                    DropdownMenuItem(
-                      value: 'PENDING',
-                      child: Text('Pendiente'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'APPROVED',
-                      child: Text('Aprobada'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'REJECTED',
-                      child: Text('Rechazada'),
-                    ),
-                  ],
-                  onChanged: (value) => setState(() {
-                    _status = value;
-                    _page = 1;
-                    _categories = _load();
-                  }),
-                ),
-                AdminFilterSelect<String>(
-                  value: _active,
-                  hint: const Text('Toda actividad'),
-                  items: const [
-                    DropdownMenuItem(
-                      value: null,
-                      child: Text('Toda actividad'),
-                    ),
-                    DropdownMenuItem(value: 'true', child: Text('Activas')),
-                    DropdownMenuItem(value: 'false', child: Text('Inactivas')),
-                  ],
-                  onChanged: (value) => setState(() {
-                    _active = value;
-                    _page = 1;
-                    _categories = _load();
-                  }),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'Actualizar categorías',
-                  onPressed: _refresh,
-                  icon: const Icon(Icons.refresh),
-                ),
-                if (_status != null ||
-                    _active != null ||
-                    _searchController.text.isNotEmpty)
-                  TextButton.icon(
-                    onPressed: () {
-                      _status = null;
-                      _active = null;
-                      _searchController.clear();
-                      _page = 1;
-                      _refresh();
-                    },
-                    icon: const Icon(Icons.filter_alt_off_outlined),
-                    label: const Text('Limpiar filtros'),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 20),
-      Text('Catálogo', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 12),
       FutureBuilder<_CategoryView>(
         future: _categories,
         builder: (context, snapshot) {
@@ -311,21 +446,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
               message: 'No hay categorías que coincidan con estos filtros.',
             );
           }
-          final pending = view?.pending ?? const <AdminCategory>[];
           final approved = view?.approved ?? const <AdminCategory>[];
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (pending.isNotEmpty && approved.isNotEmpty)
-                _UnifyCard(
-                  pending: pending,
-                  approved: approved,
-                  source: _source,
-                  target: _target,
-                  onSource: (value) => setState(() => _source = value),
-                  onTarget: (value) => setState(() => _target = value),
-                  onComplete: _refresh,
-                ),
               AdminDataTable(
                 columns: const [
                   DataColumn(label: Text('Categoría')),
@@ -361,6 +485,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
                               if (action == 'active') {
                                 _changeActive(category, !category.isActive);
                               }
+                              if (action == 'approve') _moderate(category, 'APPROVED');
+                              if (action == 'reject') _moderate(category, 'REJECTED');
+                              if (action == 'unify') {
+                                _unifyCategory(category, approved);
+                              }
                             },
                             itemBuilder: (context) => [
                               const PopupMenuItem(
@@ -373,6 +502,16 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                   category.isActive ? 'Desactivar' : 'Activar',
                                 ),
                               ),
+                              if (category.status == 'PENDING') ...[
+                                const PopupMenuItem(value: 'approve', child: Text('Aprobar')),
+                                const PopupMenuItem(value: 'reject', child: Text('Rechazar')),
+                              ],
+                              if (category.status == 'PENDING' &&
+                                  approved.isNotEmpty)
+                                const PopupMenuItem(
+                                  value: 'unify',
+                                  child: Text('Unificar con otra categoría'),
+                                ),
                             ],
                           ),
                         ),
@@ -414,121 +553,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
   );
 }
 
-class _UnifyCard extends StatelessWidget {
-  const _UnifyCard({
-    required this.pending,
-    required this.approved,
-    required this.source,
-    required this.target,
-    required this.onSource,
-    required this.onTarget,
-    required this.onComplete,
-  });
-  final List<AdminCategory> pending;
-  final List<AdminCategory> approved;
-  final String? source;
-  final String? target;
-  final ValueChanged<String?> onSource;
-  final ValueChanged<String?> onTarget;
-  final VoidCallback onComplete;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 16),
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Unificar categoría pendiente',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 16,
-            runSpacing: 12,
-            children: [
-              DropdownButton<String>(
-                value: source,
-                hint: const Text('Categoría de origen'),
-                items: [
-                  for (final item in pending)
-                    DropdownMenuItem(value: item.id, child: Text(item.name)),
-                ],
-                onChanged: onSource,
-              ),
-              DropdownButton<String>(
-                value: target,
-                hint: const Text('Categoría aprobada destino'),
-                items: [
-                  for (final item in approved)
-                    DropdownMenuItem(value: item.id, child: Text(item.name)),
-                ],
-                onChanged: onTarget,
-              ),
-              FilledButton(
-                onPressed: source == null || target == null
-                    ? null
-                    : () => _confirm(context),
-                child: const Text('Unificar'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Future<void> _confirm(BuildContext context) async {
-    final from = pending.firstWhere((item) => item.id == source);
-    final to = approved.firstWhere((item) => item.id == target);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirmar unificación'),
-        content: Text(
-          'Se reasignarán las referencias de «${from.name}» a «${to.name}». La categoría de origen dejará de estar disponible. ¿Continuar?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirmar'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-    try {
-      final session = context.read<AdminSession>();
-      final result = await CategoriesRepository(
-        CategoriesRemoteDataSource(context.read<ApiClient>()),
-      ).unify(source!, target!, csrfToken: session.csrfToken);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Unificación confirmada. ${result['updatedProvidersCount'] ?? 0} prestadores afectados.',
-          ),
-        ),
-      );
-      onComplete();
-    } on ApiFailure catch (error) {
-      if (error.isUnauthorized && context.mounted) {
-        context.read<AdminSession>().expire();
-      }
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
-      }
-    }
-  }
-}
-
 class _CategoryMessage extends StatelessWidget {
   const _CategoryMessage({required this.message, this.onRetry});
   final String message;
@@ -547,9 +571,8 @@ class _CategoryMessage extends StatelessWidget {
 }
 
 class _CategoryView {
-  const _CategoryView(this.page, this.pending, this.approved);
+  const _CategoryView(this.page, this.approved);
   final CategoryPage page;
-  final List<AdminCategory> pending;
   final List<AdminCategory> approved;
 }
 

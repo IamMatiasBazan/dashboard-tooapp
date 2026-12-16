@@ -4,13 +4,14 @@ Map<String, Object?> _map(Object? value) =>
 class ProviderReviewItem {
   ProviderReviewItem.fromJson(Map<String, Object?> json)
     : id = json['id'] as String,
+      userId = _map(json['user'])['id'] as String? ?? '',
       name =
           '${_map(json['user'])['firstName'] ?? ''} ${_map(json['user'])['lastName'] ?? ''}'
               .trim(),
       category =
           _map(json['primaryCategory'])['name'] as String? ?? 'Sin categoría',
       submittedAt = DateTime.tryParse(json['submittedAt'] as String? ?? '');
-  final String id, name, category;
+  final String id, userId, name, category;
   final DateTime? submittedAt;
 }
 
@@ -55,7 +56,9 @@ class ReviewHistoryEntry {
 
 class ProviderReviewDetail {
   ProviderReviewDetail.fromJson(Map<String, Object?> json)
-    : identity = ReviewIdentity.fromJson(_map(json['identity'])),
+    : primaryCategoryName = _map(_map(json['profile'])['primaryCategory'])['name'] as String?,
+      primaryCategoryStatus = _map(_map(json['profile'])['primaryCategory'])['status'] as String?,
+      identity = ReviewIdentity.fromJson(_map(json['identity'])),
       profile = ReviewProfessionalProfile.fromJson(_map(json['profile'])),
       avatarUrl = _map(json['avatar'])['url'] as String?,
       status = json['status'] as String,
@@ -66,7 +69,7 @@ class ProviderReviewDetail {
           .toList();
   final ReviewIdentity identity;
   final ReviewProfessionalProfile profile;
-  final String? avatarUrl, submittedAt;
+  final String? avatarUrl, submittedAt, primaryCategoryName, primaryCategoryStatus;
   final String status;
   final List<String> missingFields;
   final List<ReviewHistoryEntry> history;

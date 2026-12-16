@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:provider/provider.dart';
 
@@ -7,6 +7,7 @@ import '../../../app/layout/admin_page_header.dart';
 import '../../../app/layout/admin_list_workspace.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_controller.dart';
+import '../../../core/utils/admin_mutation.dart';
 import '../data/memberships_remote_data_source.dart';
 import '../data/memberships_repository.dart';
 import '../models/admin_membership.dart';
@@ -21,6 +22,7 @@ class MembershipsPage extends StatefulWidget {
 class _MembershipsPageState extends State<MembershipsPage> {
   late final MembershipsRepository _repository;
   late Future<AdminMembershipData> _data;
+  final _mutationRunner = AdminMutationRunner();
 
   @override
   void initState() {
@@ -31,12 +33,16 @@ class _MembershipsPageState extends State<MembershipsPage> {
     _data = _repository.load(includeArchived: false);
   }
 
-  void _refresh() =>
-      setState(() => _data = _repository.load(includeArchived: false));
+  Future<void> _refresh() async {
+    final loading = _repository.load(includeArchived: false);
+    setState(() => _data = loading);
+    await loading;
+  }
 
   @override
   Widget build(BuildContext context) => AdminListPage(
     title: 'Niveles de membresía',
+    onRefresh: _refresh,
     children: [
       AdminPageHeader(
         section: 'Gestión',
@@ -44,11 +50,6 @@ class _MembershipsPageState extends State<MembershipsPage> {
         description:
             'Consulta los niveles y actualiza su descripción y precio.',
         icon: Icons.card_membership_outlined,
-        trailing: IconButton.filledTonal(
-          tooltip: 'Actualizar niveles',
-          onPressed: _refresh,
-          icon: const Icon(Icons.refresh),
-        ),
       ),
       const SizedBox(height: 24),
       FutureBuilder<AdminMembershipData>(
@@ -79,8 +80,9 @@ class _MembershipsPageState extends State<MembershipsPage> {
           final tiers = snapshot.requireData.tiers
               .where((tier) => !tier.isArchived)
               .toList();
-          if (tiers.isEmpty)
+          if (tiers.isEmpty) {
             return const _Message(text: 'No hay niveles activos.');
+          }
           return AdminDataTable(
             columns: const [
               DataColumn(label: Text('Membresía')),
@@ -132,30 +134,45 @@ class _MembershipsPageState extends State<MembershipsPage> {
       builder: (_) => _TierEditDialog(tier: tier),
     );
     if (input == null || !mounted) return;
-    try {
-      await _repository.update(
+    final result = await _mutationRunner.run(
+      save: () => _repository.update(
         tier.id,
         description: input.description,
         price: input.price,
         csrfToken: context.read<AdminSession>().csrfToken,
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Membresía actualizada.')));
-      _refresh();
-    } catch (error) {
-      if (error is ApiFailure && error.isUnauthorized)
-        context.read<AdminSession>().expire();
-      if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error is ApiFailure ? error.message : 'No se pudo guardar.',
-            ),
-          ),
-        );
+      ),
+      refresh: _refresh,
+    );
+    if (!mounted || result.status == AdminMutationStatus.alreadyRunning) {
+      return;
     }
+    if (result.status == AdminMutationStatus.savedRefreshFailed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'La membresía se actualizó, pero no se pudo refrescar la lista.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (result.status == AdminMutationStatus.saveFailed) {
+      final error = result.error!;
+      if (error is ApiFailure && error.isUnauthorized) {
+        context.read<AdminSession>().expire();
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is ApiFailure ? error.message : 'No se pudo guardar.',
+          ),
+        ),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Membresía actualizada.')));
   }
 }
 
