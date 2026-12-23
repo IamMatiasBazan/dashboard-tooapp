@@ -1,17 +1,19 @@
-# Contexto Spec Kit — Administración
+# Especificaciones de administración
 
-## Retoma 2026-12-15
+La última entrega documentada en Spec Kit es [009 — Configuración general y categorías](009-general-settings-categories/spec.md). Consultar su [estado de entrega](009-general-settings-categories/handoff.md) y [guía de integración](009-general-settings-categories/quickstart.md). El puntero de cada checkout se consulta en `.specify/feature.json`.
 
-La feature activa es [008-admin-experience-consistency](008-admin-experience-consistency/spec.md); su [plan](008-admin-experience-consistency/plan.md), [investigación](008-admin-experience-consistency/research.md), [guía de aceptación](008-admin-experience-consistency/quickstart.md) y [tareas](008-admin-experience-consistency/tasks.md) gobiernan la unificación de administración. El puntero `.specify/feature.json` apunta a 008. La guía visual global también registra la barra compartida: buscador máximo de 360 px junto a filtros en desktop, y buscador de ancho completo sobre filtros en ancho compacto.
+| Área | Referencia | Estado |
+| --- | --- | --- |
+| Navegación, listas y edición | [008 — Consistencia de administración](008-admin-experience-consistency/tasks.md) | Quedan revisión en anchos amplio y compacto, manejo de fallos en formularios y aceptación de edición y refresco. La lista de Cuentas depende de un campo de avatar firmado de la API. |
+| Cuentas unificadas | [007 — Unificación de pantallas](007-unify-admin-screens/handoff.md) | Antecedente de 008. Queda aceptación de Cuentas, ficha y reseñas, además de selfie y constancia en revisión. |
+| Ciclo administrativo | [002 — Lifecycle](002-lifecycle-admin/handoff.md) | Referencia para revisión y aprobación. Queda aceptación con la API y la configuración web de R2. |
+| Diseño | [Guía visual](../docs/design/visual-system.md) y [006 — Diseño aprobado](006-approved-admin-design/spec.md) | Consultar la guía para listas, barra de búsqueda y filtros. Queda revisión visual en ambos anchos. |
+| Base administrativa | [001 — Dashboard](001-admin-dashboard/spec.md) | Línea de base histórica. Consultar los incrementos posteriores para pagos, configuración y revisión. |
 
-Se inició la reorganización de navegación, el patrón común de listas, la separación de Pagos y la inclusión de settings del trial en Membresías. Las tareas abiertas siguen pendientes de implementación y aceptación. Se preservan cambios locales anteriores en el dashboard.
+La [trazabilidad de operaciones](../docs/admin-traceability.md) vincula funciones con la API. El [cierre transversal del 14 de diciembre](../../api-tooapp/docs/session-2026-12-14.md) conserva la evidencia de esa sesión.
 
-## Retoma 2026-12-14
+## Entregas posteriores
 
-El puntero actual es [007-unify-admin-screens](007-unify-admin-screens/handoff.md). [002-lifecycle-admin](002-lifecycle-admin/handoff.md) sigue como contexto funcional del ciclo. Consultar el [cierre de los tres repositorios](../../api-tooapp/docs/session-2026-12-14.md); los punteros distintos mencionados abajo son históricos.
-
-- Trabajo actual: [002-lifecycle-admin](002-lifecycle-admin/handoff.md), integración API 013, registrada 2026-12-07. Implementación parcial, aceptación y correcciones pendientes.
-- Base e historial: [001-admin-dashboard](001-admin-dashboard/plan.md). Conservar sus tareas abiertas, incluida validación visual.
-- Trazabilidad de endpoints: [docs/admin-traceability.md](../docs/admin-traceability.md).
-- La feature 002 amplía explícitamente v1 con pagos/settings/revisión respaldados por backend actual. Las exclusiones históricas de pagos en 001 no describen este incremento.
-- .specify/feature.json apunta a 002 para retomar este trabajo; no implica rama Git creada, comando de implementación ejecutado ni conformidad completa.
+- [010](010-success-notice-color/tasks.md) avisos de éxito.
+- [011](011-account-mutation-corrections/tasks.md) correcciones de cuentas y listas.
+- [012](012-live-account-search/tasks.md) búsqueda automática de cuentas.

@@ -32,7 +32,9 @@ class _ProviderReviewsPageState extends State<ProviderReviewsPage> {
 
   Future<void> _refresh() async {
     final loading = _repository.list(page: _page);
-    setState(() => _reviews = loading);
+    setState(() {
+      _reviews = loading;
+    });
     await loading;
   }
 
@@ -40,7 +42,9 @@ class _ProviderReviewsPageState extends State<ProviderReviewsPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('La decisión se guardó, pero no se pudo actualizar la lista.'),
+        content: Text(
+          'La decisión se guardó, pero no se pudo actualizar la lista.',
+        ),
       ),
     );
   }
@@ -243,7 +247,9 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
                         height: 220,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => _avatarRefreshAttempted
-                            ? const Text('No se pudo cargar la selfie temporal.')
+                            ? const Text(
+                                'No se pudo cargar la selfie temporal.',
+                              )
                             : TextButton.icon(
                                 onPressed: _refreshAvatar,
                                 icon: const Icon(Icons.refresh),
@@ -268,7 +274,10 @@ class _ProviderReviewDialogState extends State<_ProviderReviewDialog> {
                   '${identity.documentAddress ?? ''}, ${identity.documentLocality ?? ''}',
                 ),
                 _section('Perfil profesional'),
-                _line('Categoría principal', _detail.primaryCategoryName ?? widget.item.category),
+                _line(
+                  'Categoría principal',
+                  _detail.primaryCategoryName ?? widget.item.category,
+                ),
                 if (_detail.primaryCategoryStatus == 'PENDING')
                   _line('Estado de categoría', 'Pendiente de moderación'),
                 _line('Descripción', profile.bio),

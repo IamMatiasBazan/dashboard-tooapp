@@ -30,7 +30,9 @@ class _PaymentsPageState extends State<PaymentsPage> {
 
   Future<LifecyclePaymentPage> _load() => _repository.payments(_page);
 
-  void _refresh() => setState(() => _payments = _load());
+  void _refresh() => setState(() {
+    _payments = _load();
+  });
 
   @override
   Widget build(BuildContext context) => AdminListPage(
@@ -71,7 +73,9 @@ class _PaymentsPageState extends State<PaymentsPage> {
           }
           final data = snapshot.requireData;
           if (data.items.isEmpty) {
-            return const _PaymentsMessage(message: 'Todavía no hay pagos registrados.');
+            return const _PaymentsMessage(
+              message: 'Todavía no hay pagos registrados.',
+            );
           }
           return Column(
             children: [
@@ -94,7 +98,9 @@ class _PaymentsPageState extends State<PaymentsPage> {
                           DataCell(Text(payment.formattedAmount)),
                           DataCell(Text(payment.externalId ?? '—')),
                           DataCell(
-                            Text(payment.requiresReview ? 'Revisar' : 'Sin alerta'),
+                            Text(
+                              payment.requiresReview ? 'Revisar' : 'Sin alerta',
+                            ),
                           ),
                         ],
                       ),

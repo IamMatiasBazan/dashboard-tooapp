@@ -1,3 +1,4 @@
+import 'package:dashboard_tooapp/src/features/users/data/users_remote_data_source.dart';
 import 'package:dashboard_tooapp/src/core/network/api_client.dart';
 import 'package:dashboard_tooapp/src/features/accounts/data/admin_accounts_remote_data_source.dart';
 import 'package:dashboard_tooapp/src/features/accounts/models/admin_account.dart';
@@ -38,6 +39,35 @@ Map<String, Object?> _provider() => {
 };
 
 void main() {
+  test('sends the audited account status command', () async {
+    const commandId = '00000000-0000-4000-8000-000000000003';
+    final source = UsersRemoteDataSource(
+      fakeApiClient((request) {
+        expect(request.method, 'PATCH');
+        expect(request.uri.path, '/admin/users/$_providerId/account-status');
+        expect(request.data, {
+          'isAccountActive': false,
+          'reason': 'Account owner requested it',
+          'commandId': commandId,
+        });
+        return fakeJsonResponse(
+          request,
+          apiEnvelope({'isAccountActive': false}),
+        );
+      }),
+    );
+
+    final result = await source.setActive(
+      _providerId,
+      false,
+      null,
+      reason: 'Account owner requested it',
+      commandId: commandId,
+    );
+
+    expect(result['isAccountActive'], false);
+  });
+
   test(
     'parses discriminated client and provider rows and global pagination',
     () async {

@@ -19,10 +19,16 @@ class UsersRemoteDataSource {
   Future<Map<String, Object?>> setActive(
     String id,
     bool isActive,
-    String? csrfToken,
-  ) => _api.patchData(
+    String? csrfToken, {
+    required String reason,
+    required String commandId,
+  }) => _api.patchData(
     '/admin/users/$id/account-status',
-    body: {'isAccountActive': isActive},
+    body: {
+      'isAccountActive': isActive,
+      'reason': reason,
+      'commandId': commandId,
+    },
     csrfToken: csrfToken,
   );
 }

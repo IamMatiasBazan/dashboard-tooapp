@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/admin_theme.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_data_table.dart';
@@ -33,10 +35,12 @@ class _MembershipsPageState extends State<MembershipsPage> {
     _data = _repository.load(includeArchived: false);
   }
 
-  Future<void> _refresh() async {
+  Future<AdminMembershipData> _refresh() async {
     final loading = _repository.load(includeArchived: false);
-    setState(() => _data = loading);
-    await loading;
+    setState(() {
+      _data = loading;
+    });
+    return loading;
   }
 
   @override
@@ -134,14 +138,32 @@ class _MembershipsPageState extends State<MembershipsPage> {
       builder: (_) => _TierEditDialog(tier: tier),
     );
     if (input == null || !mounted) return;
+    late final AdminMembershipTier saved;
     final result = await _mutationRunner.run(
-      save: () => _repository.update(
-        tier.id,
-        description: input.description,
-        price: input.price,
-        csrfToken: context.read<AdminSession>().csrfToken,
-      ),
-      refresh: _refresh,
+      save: () async {
+        saved = await _repository.update(
+          tier.id,
+          description: input.description,
+          price: input.price,
+          csrfToken: context.read<AdminSession>().csrfToken,
+        );
+        if (saved.price != input.price ||
+            saved.description != input.description) {
+          throw StateError('El servidor no confirmó los valores enviados.');
+        }
+      },
+      refresh: () async {
+        if (!mounted) return;
+        final data = await _refresh();
+        if (!data.tiers.any(
+          (tier) =>
+              tier.id == saved.id &&
+              tier.price == saved.price &&
+              tier.description == saved.description,
+        )) {
+          throw StateError('La lista todavía no refleja la edición.');
+        }
+      },
     );
     if (!mounted || result.status == AdminMutationStatus.alreadyRunning) {
       return;
@@ -150,7 +172,7 @@ class _MembershipsPageState extends State<MembershipsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'La membresía se actualizó, pero no se pudo refrescar la lista.',
+            'El servidor guardó el cambio, pero la lista aún no lo confirma. Volvé a actualizar.',
           ),
         ),
       );
@@ -170,9 +192,15 @@ class _MembershipsPageState extends State<MembershipsPage> {
       );
       return;
     }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Membresía actualizada.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        backgroundColor: AdminTheme.brand,
+        content: Text(
+          'Membresía actualizada.',
+          style: TextStyle(color: Colors.white),
+        ),
+      ),
+    );
   }
 }
 

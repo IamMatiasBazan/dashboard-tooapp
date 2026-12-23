@@ -29,7 +29,9 @@ class _LocalitiesPageState extends State<LocalitiesPage> {
     _localities = _repository.list();
   }
 
-  void _refresh() => setState(() => _localities = _repository.list());
+  void _refresh() => setState(() {
+    _localities = _repository.list();
+  });
   @override
   Widget build(BuildContext context) => AdminListPage(
     title: 'Localidades habilitadas',

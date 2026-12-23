@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/admin_theme.dart';
 
 import 'package:provider/provider.dart';
 
@@ -44,7 +45,9 @@ class _ReportsPageState extends State<ReportsPage> {
 
   Future<void> _refresh() async {
     final loading = _load();
-    setState(() => _reports = loading);
+    setState(() {
+      _reports = loading;
+    });
     await loading;
   }
 
@@ -261,14 +264,22 @@ class _ReportCard extends StatelessWidget {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('El reporte se resolvió, pero no se pudo actualizar la lista.'),
+            content: Text(
+              'El reporte se resolvió, pero no se pudo actualizar la lista.',
+            ),
           ),
         );
         return;
       }
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('El reporte quedó resuelto.')),
+        const SnackBar(
+          backgroundColor: AdminTheme.brand,
+          content: Text(
+            'El reporte quedó resuelto.',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
       );
     } on ApiFailure catch (error) {
       if (error.isUnauthorized && context.mounted) {

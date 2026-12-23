@@ -45,7 +45,37 @@ Future<void> _pumpAccounts(WidgetTester tester, ApiClient api) async {
 }
 
 void main() {
-  testWidgets('shows clients and providers together without mutation actions', (
+  testWidgets('applies account search after three characters and clears it', (
+    tester,
+  ) async {
+    final queries = <Object?>[];
+    final api = fakeApiClient((request) {
+      if (request.uri.path == '/admin/accounts') {
+        queries.add(request.queryParameters['q']);
+        return fakeJsonResponse(request, {
+          'data': <Object?>[],
+          'total': 0,
+          'page': 1,
+          'limit': 20,
+        });
+      }
+      return fakeJsonResponse(request, apiEnvelope(<Object?>[]));
+    });
+    await _pumpAccounts(tester, api);
+    final field = find.byType(TextField).first;
+    await tester.enterText(field, 'ad');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(queries, [null]);
+    await tester.enterText(field, 'ada');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(queries.last, 'ada');
+    await tester.enterText(field, 'ad');
+    await tester.pumpAndSettle();
+    expect(queries.last, isNull);
+  });
+
+  testWidgets('shows clients and providers together with row actions', (
     tester,
   ) async {
     final requests = <RequestOptions>[];
@@ -85,14 +115,14 @@ void main() {
 
     await _pumpAccounts(tester, api);
 
-    expect(find.text('Usuarios y prestadores'), findsOneWidget);
+    expect(find.text('Cuentas de usuario'), findsOneWidget);
     expect(find.text('Ada Lovelace'), findsOneWidget);
     expect(find.text('Grace Hopper'), findsOneWidget);
     expect(find.text('Cliente'), findsOneWidget);
     expect(find.text('Prestador'), findsOneWidget);
-    expect(find.text('Electricidad'), findsOneWidget);
-    expect(find.byType(PopupMenuButton<String>), findsNothing);
-    expect(find.text('Editar'), findsNothing);
+    expect(find.text('Ver ficha'), findsNWidgets(2));
+    expect(find.byType(PopupMenuButton<String>), findsNWidgets(2));
+    expect(find.byTooltip('Editar'), findsNWidgets(2));
     expect(find.textContaining('Desactivar'), findsNothing);
     expect(requests.where((request) => request.method != 'GET'), isEmpty);
   });

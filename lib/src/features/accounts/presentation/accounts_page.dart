@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/admin_theme.dart';
@@ -35,6 +37,8 @@ class AccountsPage extends StatefulWidget {
 
 class _AccountsPageState extends State<AccountsPage> {
   final _search = TextEditingController();
+  Timer? _searchTimer;
+  String _appliedSearch = '';
   String? _type;
   String? _active;
   String? _localityId;
@@ -69,13 +73,14 @@ class _AccountsPageState extends State<AccountsPage> {
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
     _search.dispose();
     super.dispose();
   }
 
   Future<AdminAccountPage> _load() => _repository.list(
     AdminAccountFilters(
-      search: _search.text,
+      search: _appliedSearch,
       type: switch (_type) {
         'CLIENT' => AdminAccountType.client,
         'PROVIDER' => AdminAccountType.provider,
@@ -93,11 +98,31 @@ class _AccountsPageState extends State<AccountsPage> {
 
   Future<void> _refresh() async {
     final loading = _load();
-    setState(() => _accounts = loading);
+    setState(() {
+      _accounts = loading;
+    });
     await loading;
   }
 
+  void _searchChanged(String value) {
+    _searchTimer?.cancel();
+    final query = value.trim();
+    final next = query.length >= 3 ? query : '';
+    setState(() {});
+    if (next == _appliedSearch) return;
+    if (next.isEmpty) {
+      _filtersChanged();
+      return;
+    }
+    _searchTimer = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) _filtersChanged();
+    });
+  }
+
   void _filtersChanged() => setState(() {
+    _searchTimer?.cancel();
+    final query = _search.text.trim();
+    _appliedSearch = query.length >= 3 ? query : '';
     _page = 1;
     _accounts = _load();
   });
@@ -111,6 +136,13 @@ class _AccountsPageState extends State<AccountsPage> {
         onRefresh: _refresh,
         search: TextField(
           controller: _search,
+          maxLength: 100,
+          buildCounter: (
+            _, {
+            required currentLength,
+            required isFocused,
+            maxLength,
+          }) => null,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             labelText: 'Nombre, correo o teléfono',
@@ -126,7 +158,7 @@ class _AccountsPageState extends State<AccountsPage> {
                     icon: const Icon(Icons.close),
                   ),
           ),
-          onChanged: (_) => setState(() {}),
+          onChanged: _searchChanged,
           onSubmitted: (_) => _filtersChanged(),
         ),
         filters: Wrap(
@@ -386,8 +418,15 @@ class _AccountsPageState extends State<AccountsPage> {
         return;
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Cambios guardados.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AdminTheme.brand,
+          content: Text(
+            'Cambios guardados.',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
+      );
     } catch (error) {
       _showError(error);
     }
@@ -396,18 +435,28 @@ class _AccountsPageState extends State<AccountsPage> {
   Future<void> _details(AdminAccount account) async {
     try {
       final api = context.read<ApiClient>();
-      final user = await _repository.user(account.id);
       AdminProvider? provider;
-      if (account.type == AdminAccountType.provider &&
-          account.providerProfile != null) {
-        provider = await _providersRepository.get(account.providerProfile!.id);
+      String? phone;
+      if (account.type == AdminAccountType.provider) {
+        final profileId = account.providerProfile?.id;
+        if (profileId == null) {
+          throw const ApiFailure(
+            null,
+            'No se encontró el perfil del prestador.',
+          );
+        }
+        provider = await _providersRepository.get(profileId);
+        phone = provider.phone;
+      } else {
+        final user = AdminUser.fromJson(await _repository.user(account.id));
+        phone = user.phone;
       }
       if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (_) => _AccountDetailsDialog(
           account: account,
-          user: user,
+          phone: phone,
           provider: provider,
           api: api,
           csrfToken: context.read<AdminSession>().csrfToken,
@@ -420,33 +469,24 @@ class _AccountsPageState extends State<AccountsPage> {
 
   Future<void> _toggleStatus(AdminAccount account) async {
     final activate = !account.isAccountActive;
-    final confirmed = await showDialog<bool>(
+    final reason = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(activate ? 'Reactivar cuenta' : 'Desactivar cuenta'),
-        content: Text(
-          activate
-              ? '¿Reactivar la cuenta de ${account.fullName}?'
-              : 'Se cerrarán las sesiones activas de ${account.fullName}. ¿Continuar?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirmar'),
-          ),
-        ],
+      builder: (_) => _ReasonDialog(
+        title: activate ? 'Reactivar cuenta' : 'Desactivar cuenta',
+        message: activate
+            ? 'Vas a reactivar la cuenta de ${account.fullName}.'
+            : 'Se cerrarán las sesiones activas de ${account.fullName}.',
+        maxLength: 1000,
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (reason == null || !mounted) return;
     try {
       await _usersRepository.setActive(
         account.id,
         activate,
         context.read<AdminSession>().csrfToken,
+        reason: reason,
+        commandId: newCommandId(),
       );
       if (!mounted) return;
       try {
@@ -465,6 +505,7 @@ class _AccountsPageState extends State<AccountsPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          backgroundColor: AdminTheme.brand,
           content: Text(
             activate ? 'Cuenta reactivada.' : 'Cuenta desactivada.',
           ),
@@ -923,13 +964,13 @@ class _AccountProviderEditDialogState
 class _AccountDetailsDialog extends StatefulWidget {
   const _AccountDetailsDialog({
     required this.account,
-    required this.user,
+    required this.phone,
     required this.provider,
     required this.api,
     required this.csrfToken,
   });
   final AdminAccount account;
-  final Map<String, Object?> user;
+  final String? phone;
   final AdminProvider? provider;
   final ApiClient api;
   final String? csrfToken;
@@ -988,8 +1029,7 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
               Text(
                 'Estado: ${widget.account.isAccountActive ? 'Activa' : 'Desactivada'}',
               ),
-              if (widget.user['phone'] is String)
-                Text('Teléfono: ${widget.user['phone']}'),
+              if (widget.phone case final phone?) Text('Teléfono: $phone'),
               if (isProvider && provider != null) ...[
                 const Divider(height: 28),
                 Text(
@@ -1268,8 +1308,15 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
         return;
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Trial extendido.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AdminTheme.brand,
+          content: Text(
+            'Trial extendido.',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
+      );
     } catch (error) {
       _reportError(error);
     } finally {
@@ -1388,7 +1435,13 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Moderación guardada y actualizada.')),
+          const SnackBar(
+            backgroundColor: AdminTheme.brand,
+            content: Text(
+              'Moderación guardada y actualizada.',
+              style: TextStyle(color: Colors.white),
+            ),
+          ),
         );
       }
     } catch (error) {
@@ -1414,8 +1467,14 @@ class _AccountDetailsDialogState extends State<_AccountDetailsDialog> {
 }
 
 class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({this.title = 'Motivo de moderación'});
+  const _ReasonDialog({
+    this.title = 'Motivo de moderación',
+    this.message,
+    this.maxLength,
+  });
   final String title;
+  final String? message;
+  final int? maxLength;
   @override
   State<_ReasonDialog> createState() => _ReasonDialogState();
 }
@@ -1436,7 +1495,12 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       autofocus: true,
       minLines: 2,
       maxLines: 4,
-      decoration: const InputDecoration(labelText: 'Motivo'),
+      maxLength: widget.maxLength,
+      decoration: InputDecoration(
+        labelText: 'Motivo',
+        helperText: widget.message,
+        helperMaxLines: 3,
+      ),
     ),
     actions: [
       TextButton(

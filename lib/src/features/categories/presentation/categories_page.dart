@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/admin_theme.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../app/layout/admin_page_header.dart';
@@ -107,6 +109,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          backgroundColor: AdminTheme.brand,
           content: Text(
             category == null
                 ? 'Categoría creada en estado pendiente.'
@@ -160,14 +163,23 @@ class _CategoriesPageState extends State<CategoriesPage> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('El cambio se guardó, pero no se pudo actualizar la lista.'),
+            content: Text(
+              'El cambio se guardó, pero no se pudo actualizar la lista.',
+            ),
           ),
         );
         return;
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Estado actualizado.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AdminTheme.brand,
+          content: Text(
+            'Estado actualizado.',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
+      );
     } on ApiFailure catch (error) {
       if (error.isUnauthorized && mounted) {
         context.read<AdminSession>().expire();
@@ -185,16 +197,25 @@ class _CategoriesPageState extends State<CategoriesPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Confirmar $label'),
-        content: Text('¿Querés $label «${category.name}»? Revisá los perfiles asociados antes de rechazarla.'),
+        content: Text(
+          '¿Querés $label «${category.name}»? Revisá los perfiles asociados antes de rechazarla.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirmar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirmar'),
+          ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
     try {
-      await CategoriesRemoteDataSource(context.read<ApiClient>()).moderate(category.id, status);
+      await CategoriesRemoteDataSource(context.read<ApiClient>())
+          .moderate(category.id, status);
       if (!mounted) return;
       try {
         await _refresh();
@@ -202,7 +223,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Cambio guardado. No se pudo actualizar el catálogo.'),
+              content: Text(
+                'Cambio guardado. No se pudo actualizar el catálogo.',
+              ),
             ),
           );
         }
@@ -210,7 +233,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
     } on ApiFailure catch (error) {
       if (!mounted) return;
       if (error.isUnauthorized) context.read<AdminSession>().expire();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 
@@ -485,8 +509,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
                               if (action == 'active') {
                                 _changeActive(category, !category.isActive);
                               }
-                              if (action == 'approve') _moderate(category, 'APPROVED');
-                              if (action == 'reject') _moderate(category, 'REJECTED');
+                              if (action == 'approve')
+                                _moderate(category, 'APPROVED');
+                              if (action == 'reject')
+                                _moderate(category, 'REJECTED');
                               if (action == 'unify') {
                                 _unifyCategory(category, approved);
                               }
@@ -503,8 +529,14 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                 ),
                               ),
                               if (category.status == 'PENDING') ...[
-                                const PopupMenuItem(value: 'approve', child: Text('Aprobar')),
-                                const PopupMenuItem(value: 'reject', child: Text('Rechazar')),
+                                const PopupMenuItem(
+                                  value: 'approve',
+                                  child: Text('Aprobar'),
+                                ),
+                                const PopupMenuItem(
+                                  value: 'reject',
+                                  child: Text('Rechazar'),
+                                ),
                               ],
                               if (category.status == 'PENDING' &&
                                   approved.isNotEmpty)
