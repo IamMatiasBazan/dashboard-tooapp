@@ -1,3 +1,4 @@
+import '../../../core/utils/admin_amount.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/admin_theme.dart';
@@ -115,7 +116,7 @@ class _MembershipsPageState extends State<MembershipsPage> {
                             : 'Sin descripción',
                       ),
                     ),
-                    DataCell(Text('AR\$ ${tier.price}')),
+                    DataCell(Text('AR\$ ${formatAdminAmount(tier.price)}')),
                     DataCell(
                       IconButton(
                         tooltip: 'Editar descripción y precio',
@@ -222,7 +223,7 @@ class _TierEditDialogState extends State<_TierEditDialog> {
   late final _description = TextEditingController(
     text: widget.tier.description ?? '',
   );
-  late final _price = TextEditingController(text: widget.tier.price.toString());
+  late final _price = TextEditingController(text: formatAdminAmount(widget.tier.price));
   @override
   void dispose() {
     _description.dispose();
@@ -247,12 +248,13 @@ class _TierEditDialogState extends State<_TierEditDialog> {
             ),
             TextFormField(
               controller: _price,
+              inputFormatters: const [AdminAmountFormatter()],
               decoration: const InputDecoration(
                 labelText: 'Precio entero (AR\$)',
               ),
               keyboardType: TextInputType.number,
               validator: (value) =>
-                  int.tryParse(value ?? '') == null || int.parse(value!) < 0
+                  parseAdminAmount(value ?? '') == null || parseAdminAmount(value!)! < 0
                   ? 'Ingresá un entero no negativo'
                   : null,
             ),
@@ -274,7 +276,7 @@ class _TierEditDialogState extends State<_TierEditDialog> {
               _description.text.trim().isEmpty
                   ? null
                   : _description.text.trim(),
-              int.parse(_price.text),
+              parseAdminAmount(_price.text)!,
             ),
           );
         },

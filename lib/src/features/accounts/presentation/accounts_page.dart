@@ -1,3 +1,4 @@
+import '../../../core/utils/admin_amount.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -809,7 +810,7 @@ class _AccountProviderEditDialogState
     text: widget.provider.experienceYears.toString(),
   );
   late final _minimumPrice = TextEditingController(
-    text: widget.provider.minPrice?.toString() ?? '',
+    text: widget.provider.minPrice == null ? '' : formatAdminAmount(widget.provider.minPrice!),
   );
   late String? _categoryId = widget.provider.primaryCategory?.id;
   late bool _isMatriculado = widget.provider.isMatriculado;
@@ -888,6 +889,7 @@ class _AccountProviderEditDialogState
                 ),
                 TextFormField(
                   controller: _minimumPrice,
+                  inputFormatters: const [AdminAmountFormatter()],
                   decoration: const InputDecoration(
                     labelText: 'Precio mínimo (ARS)',
                   ),
@@ -954,7 +956,7 @@ class _AccountProviderEditDialogState
         'experienceYears': int.parse(_experience.text),
         'minPrice': _minimumPrice.text.trim().isEmpty
             ? null
-            : int.parse(_minimumPrice.text),
+            : parseAdminAmount(_minimumPrice.text),
         'isMatriculado': _isMatriculado,
       },
     });

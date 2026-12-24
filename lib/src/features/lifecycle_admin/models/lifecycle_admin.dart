@@ -1,3 +1,5 @@
+import '../../../core/utils/admin_amount.dart';
+
 class LifecycleSettings {
   LifecycleSettings({required this.trialDays, this.maxSecondaryCategories});
   factory LifecycleSettings.fromJson(Map<String, Object?> json) =>
@@ -24,8 +26,7 @@ class LifecyclePayment {
   final int amountMinor;
   final String? externalId;
   final bool requiresReview;
-  String get formattedAmount =>
-      '$currency ${(amountMinor / 100).toStringAsFixed(2)}';
+  String get formattedAmount => formatAdminMoneyMinor(amountMinor, currency);
 }
 
 class LifecyclePaymentPage {

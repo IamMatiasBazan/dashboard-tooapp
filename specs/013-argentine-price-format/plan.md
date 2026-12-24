@@ -1,0 +1,2 @@
+# Plan
+Centralizar el formato en core/utils. Aplicarlo a membresías y pagos. Mantener los campos de edición numéricos y probar el formato con cero, miles y centavos. Ejecutar análisis y pruebas Flutter.

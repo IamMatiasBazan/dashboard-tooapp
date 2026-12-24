@@ -17,3 +17,5 @@ La [trazabilidad de operaciones](../docs/admin-traceability.md) vincula funcione
 - [010](010-success-notice-color/tasks.md) avisos de éxito.
 - [011](011-account-mutation-corrections/tasks.md) correcciones de cuentas y listas.
 - [012](012-live-account-search/tasks.md) búsqueda automática de cuentas.
+
+- [013](013-argentine-price-format/tasks.md) formato argentino de importes.
