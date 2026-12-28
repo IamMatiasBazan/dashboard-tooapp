@@ -116,6 +116,7 @@ class AdminReview {
 
 class AdminReviewFilters {
   const AdminReviewFilters({
+    this.dispute = false,
     this.visibility,
     this.providerId,
     this.authorId,
@@ -124,6 +125,7 @@ class AdminReviewFilters {
     this.limit = 20,
   });
   final String? visibility;
+  final bool dispute;
   final String? providerId;
   final String? authorId;
   final int? rating;
@@ -131,6 +133,7 @@ class AdminReviewFilters {
   final int limit;
 
   Map<String, Object?> toQuery() => {
+    if (dispute) 'dispute': 'true',
     if (visibility != null) 'visibility': visibility,
     if (providerId != null && providerId!.trim().isNotEmpty)
       'providerProfileId': providerId!.trim(),

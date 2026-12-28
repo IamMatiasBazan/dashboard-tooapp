@@ -1,6 +1,6 @@
 # Especificaciones de administración
 
-La última entrega documentada en Spec Kit es [009 — Configuración general y categorías](009-general-settings-categories/spec.md). Consultar su [estado de entrega](009-general-settings-categories/handoff.md) y [guía de integración](009-general-settings-categories/quickstart.md). El puntero de cada checkout se consulta en `.specify/feature.json`.
+La entrega actual es [014 — Reseñas en desacuerdo](014-review-disputes/spec.md). Consultar su [estado de entrega](009-general-settings-categories/handoff.md) y [guía de integración](009-general-settings-categories/quickstart.md). El puntero de cada checkout se consulta en `.specify/feature.json`.
 
 | Área | Referencia | Estado |
 | --- | --- | --- |
@@ -19,3 +19,5 @@ La [trazabilidad de operaciones](../docs/admin-traceability.md) vincula funcione
 - [012](012-live-account-search/tasks.md) búsqueda automática de cuentas.
 
 - [013](013-argentine-price-format/tasks.md) formato argentino de importes.
+
+- [014 — Reseñas en desacuerdo](014-review-disputes/spec.md). Consulta administrativa sin tareas obligatorias.

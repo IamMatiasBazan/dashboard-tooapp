@@ -14,7 +14,12 @@ class AdminScaffold extends StatelessWidget {
   static const _groups = <_NavigationGroup>[
     _NavigationGroup('Principal', [
       _NavigationItem('Principal', 'Inicio', '/', Icons.home_outlined),
-      _NavigationItem('Principal', 'Pagos', '/payments', Icons.payments_outlined),
+      _NavigationItem(
+        'Principal',
+        'Pagos',
+        '/payments',
+        Icons.payments_outlined,
+      ),
     ]),
     _NavigationGroup('Personas', [
       _NavigationItem(
@@ -29,16 +34,27 @@ class AdminScaffold extends StatelessWidget {
         '/provider-reviews',
         Icons.fact_check_outlined,
       ),
+      _NavigationItem('Personas', 'Reportes', '/reports', Icons.flag_outlined),
       _NavigationItem(
         'Personas',
-        'Reportes',
-        '/reports',
-        Icons.flag_outlined,
+        'Reseñas en desacuerdo',
+        '/review-disputes',
+        Icons.star_outline,
       ),
     ]),
     _NavigationGroup('Gestión', [
-      _NavigationItem('Gestión', 'Configuración general', '/settings', Icons.settings_outlined),
-      _NavigationItem('Gestión', 'Categorías', '/categories', Icons.category_outlined),
+      _NavigationItem(
+        'Gestión',
+        'Configuración general',
+        '/settings',
+        Icons.settings_outlined,
+      ),
+      _NavigationItem(
+        'Gestión',
+        'Categorías',
+        '/categories',
+        Icons.category_outlined,
+      ),
       _NavigationItem(
         'Gestión',
         'Localidades',
